@@ -156,7 +156,7 @@
       <div class="btn" data-mode="walk" style="grid-column:1 / -1;">第一人称步行</div>
     </div>
   </div>
-  <div class="grp">
+  <div class="grp" id="grp-export">
     <div class="lbl">导 出</div>
     <div class="btns">
       <div class="btn" id="btn-glb" style="grid-column:1 / -1;">导出 GLB（Blender）</div>
@@ -243,6 +243,8 @@ scene.add(sky);
 /* 移动端判定：触屏且短边较小，或 UA 明确为手机。
    调试用：?mobile=1 / ?touch=1 强制开启，?mobile=0 / ?touch=0 强制关闭（可在桌面预览手机布局） */
 const QS = new URLSearchParams(location.search);
+/* 线上（http/https）与本地双击（file://）区分：线上关闭 GLB 导出并启用内容保护 */
+const IS_ONLINE = /^https?:$/.test(location.protocol);
 const IS_TOUCH = QS.has('touch') ? QS.get('touch') === '1' :
                  ((typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ||
                   ('ontouchstart' in window));
@@ -3233,25 +3235,33 @@ function exportCampusGLB() {
   return { blob: blob, stats: { nodes: gltf.nodes.length, meshes: gltf.meshes.length, materials: gltf.materials.length, textures: gltf.textures.length, bytes: total } };
 }
 
-window.__exportCampusGLB = exportCampusGLB;
-document.getElementById('btn-glb').addEventListener('click', () => {
-  const b = document.getElementById('btn-glb');
-  b.textContent = '生成中…';
-  setTimeout(() => {
-    try {
-      const r = exportCampusGLB();
-      const url = URL.createObjectURL(r.blob);
-      const a = document.createElement('a');
-      a.href = url; a.download = 'htu-campus.glb';
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 4000);
-      b.textContent = '已导出 ' + (r.stats.bytes / 1048576).toFixed(1) + ' MB';
-    } catch (e) {
-      b.textContent = '导出失败';
-      console.error(e);
-    }
-  }, 40);
-});
+/* 线上版本关闭导出：只保留本地双击（file://）时的 GLB 导出能力 */
+if (IS_ONLINE) {
+  const grp = document.getElementById('grp-export');
+  if (grp) grp.remove();
+  window.__exportCampusGLB = undefined;
+  window.exportCampusGLB = undefined;
+} else {
+  window.__exportCampusGLB = exportCampusGLB;
+  document.getElementById('btn-glb').addEventListener('click', () => {
+    const b = document.getElementById('btn-glb');
+    b.textContent = '生成中…';
+    setTimeout(() => {
+      try {
+        const r = exportCampusGLB();
+        const url = URL.createObjectURL(r.blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'htu-campus.glb';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        b.textContent = '已导出 ' + (r.stats.bytes / 1048576).toFixed(1) + ' MB';
+      } catch (e) {
+        b.textContent = '导出失败';
+        console.error(e);
+      }
+    }, 40);
+  });
+}
 
 /* ---------------- 渲染循环 ---------------- */
 let last = performance.now();
@@ -3345,6 +3355,53 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+
+/* ---------------- 内容保护（仅线上版本生效，本地调试不受影响） ----------------
+   说明：单文件网页的源码必然随页面下发，任何前端手段都只能提高扒取门槛，
+   无法做到绝对不可复制；这里拦截常见的右键、开发者工具快捷键、另存为、
+   文本选择与拖拽，并阻止本站被第三方页面以 iframe 嵌套。 */
+(function guardContent() {
+  if (!IS_ONLINE) return;
+  const deny = e => { e.preventDefault(); e.stopPropagation(); return false; };
+
+  // 右键菜单（含 canvas 上的「图片另存为」）
+  document.addEventListener('contextmenu', deny, true);
+
+  // 文本选择与拖拽
+  const st = document.createElement('style');
+  st.textContent = '*{-webkit-user-select:none!important;user-select:none!important;' +
+                   '-webkit-touch-callout:none!important;} img,canvas{-webkit-user-drag:none;user-drag:none;}';
+  document.head.appendChild(st);
+  document.addEventListener('dragstart', deny, true);
+  document.addEventListener('selectstart', e => { e.preventDefault(); }, true);
+
+  // 复制：允许站内交互，屏蔽整页选中复制
+  document.addEventListener('copy', e => {
+    const sel = String(window.getSelection() || '');
+    if (sel.length > 80) { e.preventDefault(); e.clipboardData.setData('text/plain', ''); }
+  }, true);
+
+  // 开发者工具 / 查看源码 / 另存为
+  const BLOCK_KEYS = new Set(['F12', 'F11']);
+  document.addEventListener('keydown', e => {
+    const k = e.key;
+    const combo = (e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(k);
+    const viewSrc = (e.ctrlKey || e.metaKey) && ['U', 'u', 'S', 's'].includes(k);
+    if (BLOCK_KEYS.has(k) || combo || viewSrc) deny(e);
+  }, true);
+
+  // 防止被第三方页面内嵌盗用
+  try {
+    if (window.top !== window.self) {
+      window.top.location = window.self.location;
+    }
+  } catch (err) {
+    document.documentElement.style.display = 'none';   // 跨域无法跳出时直接隐藏，避免被套壳展示
+  }
+  if ('frameElement' in window && window.frameElement) {
+    try { window.frameElement.remove(); } catch (err) { /* ignore */ }
+  }
+})();
 
 /* ---------------- 隐藏加载层 ---------------- */
 setTimeout(() => {
