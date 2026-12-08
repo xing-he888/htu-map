@@ -1322,7 +1322,7 @@ function plaza(x, z, w, d, mat) {
   PAVED.push([x, z, x + w, z + d]);
 }
 plaza(230, 340, 200, 98);    // 南门迎宾广场（北接向真楼南立面）
-plaza(252, 200, 105, 48);    // 图书馆前广场（南接向真楼北立面）
+plaza(252, 176, 105, 72);    // 图书馆前广场（北接图书馆南立面，南接向真楼北立面）
 
 /* ---------------- 建筑数据（依据官方鸟瞰图 + 卫星影像定位） ---------------- */
 
@@ -1585,13 +1585,13 @@ function dormZone() {
   const hit = new THREE.Mesh(new THREE.BoxGeometry(300, 8, 108), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.set(130 + 150, 4, 14 + 54);
   world.add(hit);
-  clickTargets.push({ mesh: hit, data: { name: '学生公寓区', type: 'dorm', floors: 6, w: 300, d: 108, desc: '7 栋学生公寓（北排 6、7、8 号楼，南排 1–4 号楼）与北排中段的 2 层商社服务楼围合的生活区：水泥地坪与红色透水砖步道，入口配门厅雨棚，两侧绿篱；中庭有宣传栏、座椅、石桌石凳与快递柜，南侧设自行车棚。' } });
+  clickTargets.push({ mesh: hit, data: { name: '学生公寓区', type: 'dorm', floors: 6, w: 300, d: 108, desc: '7 栋学生公寓（南排 1–4 号楼，正后方北排为 5、7、8 号楼）与北排中段的 2 层商社服务楼围合的生活区：水泥地坪与红色透水砖步道，入口配门厅雨棚，两侧绿篱；中庭有宣传栏、座椅、石桌石凳与快递柜，南侧设自行车棚。' } });
 }
 
 /* 宿舍区：北排 3 栋 + 南排 4 栋，共 7 栋学生公寓；北排第 2 格是独立的 2 层商社服务楼
    位置按最新卫星图实测：X 140–420，北排 Z 22–58，南排 Z 78–115，中庭宽 20 m */
-const dormS = [4, 3, 2, 1];   // 南排（自西向东）；北排为 6、7、8 号楼，第 2 格（X 212–276）为商社服务楼
-[[6, 0], [7, 2], [8, 3]].forEach(p => world.add(dorm(140 + p[1] * 72, 22, p[0], 1)));
+const dormS = [4, 3, 2, 1];   // 南排（自西向东）；北排为 5、7、8 号楼（4/2/1 号楼正后方），第 2 格（X 212–276）为商社服务楼
+[[5, 0], [7, 2], [8, 3]].forEach(p => world.add(dorm(140 + p[1] * 72, 22, p[0], 1)));
 dormS.forEach((n, i) => world.add(dorm(140 + i * 72, 78, n, -1)));
 
 /* 商社服务楼：占据北排第 2 格（X 215–272、Z 34–58），2 层平顶建筑，
@@ -1615,8 +1615,8 @@ dormS.forEach((n, i) => world.add(dorm(140 + i * 72, 78, n, -1)));
   paved(234, 49, 20, 9, brickCanvas(), 4, 0.25);   // 凹口内院铺装
 })();
 
-/* 九号楼（后期规划）：半包围结构，只有西翼与北翼（L 形），开口朝东南，位于宿舍区西侧空地
-   官方示意图标注该楼位于宿舍区西侧；具体形态暂无公开资料，按规划意图建模 */
+/* 九号楼：半包围结构，只有西翼与北翼（L 形），开口朝东南，位于宿舍区西侧空地
+   官方示意图标注该楼位于宿舍区西侧；具体形态按官方示意图意图建模 */
 (function () {
   const X = 26, Z = 28, W = 86, D = 84, T = 18, F = 6;
   const opt = {
@@ -1624,8 +1624,8 @@ dormS.forEach((n, i) => world.add(dorm(140 + i * 72, 78, n, -1)));
     pilaster: '#9b9a94', base: '#8f8c86', roofH: 4.2, solar: true, plinth: false
   };
   const data = {
-    name: '九号楼（后期规划）', type: 'dorm', floors: F, w: W, d: D,
-    desc: '后期规划的学生公寓楼，半包围结构，由西翼与北翼组成 L 形平面，开口朝东南，围合内院；位于宿舍区西侧空地，与现有 8 栋公寓同高。'
+    name: '九号楼', type: 'dorm', floors: F, w: W, d: D,
+    desc: '学生公寓楼，半包围结构，由西翼与北翼组成 L 形平面，开口朝东南，围合内院；位于宿舍区西侧空地，与现有 7 栋公寓同高。'
   };
   const start = clickTargets.length;
   [[X, Z, T, D], [X + T, Z, W - T, T]].forEach(b => {
@@ -1644,7 +1644,7 @@ dormS.forEach((n, i) => world.add(dorm(140 + i * 72, 78, n, -1)));
 dormZone();
 
 /* ---------------- 教学区（按卫星影像重新定位） ----------------
-   图书馆：凹形平面、南向开口，6 层 + 两座 7 层角塔
+   图书馆：矩形主体（无南向两翼），6 层，东北角为高出一截的 8 层楼体
    向知 / 向学 / 向心：三块板楼沿南北纵轴叠排，中部由连廊贯通
    向真楼：凹形平面，5 层 + 四座方塔，东端与向心楼相邻（两楼不连通）
 ----------------------------------------------------------- */
@@ -1675,46 +1675,37 @@ function tower(x, z, size, h) {
 function library() {
   const g = new THREE.Group();
   const F = 6, FH = 3.9, H = F * FH;
-  const X = 252, Z = 127, W = 105, D = 73;
+  const X = 252, Z = 127, W = 105, D = 49;      // 新卫星图实测：矩形主体约 105 × 49 m，南侧没有两翼
   const opt = {
     wall: '#ece8de', glass: '#33495a', pilaster: '#a5a49e', fh: FH,
     roofH: 4.2, solar: true, plinth: false, name: '图书馆', type: 'library'
   };
 
-  // 北侧主楼
-  g.add(building(Object.assign({ x: X, z: Z, w: W, d: 40, floors: F }, opt)));
-  // 东西两翼向南伸出，围出中庭
-  g.add(building(Object.assign({ x: X, z: Z + 40, w: 25, d: 33, floors: F }, opt)));
-  g.add(building(Object.assign({ x: X + W - 20, z: Z + 40, w: 20, d: 33, floors: F }, opt)));
-
-  // 中庭铺装
-  g.add(ground(X + 25, Z + 40, W - 45, 33, MAT.plaza, 0.25));
-  PAVED.push([X + 25, Z + 40, X + W - 20, Z + 73]);
+  // 主体：矩形，6 层
+  g.add(building(Object.assign({ x: X, z: Z, w: W, d: D, floors: F }, opt)));
+  // 东北角高出一截的楼体（实景：东北角明显高于两侧）；北、东两面内收 0.4 m，避免与主体外墙共面
+  g.add(building(Object.assign({ x: X + W - 30, z: Z + 0.4, w: 29.6, d: 29.6, floors: 8, roofH: 3.2 }, opt)));
 
   // 南向门廊 + 大台阶（台阶由南向北升到门廊台基，柱间可穿行）
   const p = portal(30, 12, 10, 2.5);
-  p.position.set(X + W / 2, 0, Z + 40);
+  p.position.set(X + W / 2, 0, Z + D + 5);
   g.add(p);
-  const st = steps(44, 5, 0.5, 2.8, MAT.stone);
-  st.position.set(X + W / 2, 0, Z + 46 + 5 * 2.8 - 1.4);
+  const st = steps(22, 5, 0.5, 2.6, MAT.stone);
+  st.position.set(X + W / 2, 0, Z + D + 11 + 5 * 2.6 - 1.3);
   g.add(st);
-  RAISED.push([X + W / 2 - 15, Z + 40, X + W / 2 + 15, Z + 46, 2.5, 2.5]);               // 台基
-  RAISED.push([X + W / 2 - 22, Z + 46, X + W / 2 + 22, Z + 60, 2.5, 0]);                // 台阶
-
-  // 两座角塔：夹着中庭，立在南立面
-  g.add(tower(X + 25 - 14, Z + 33, 14, H + 4.5));
-  g.add(tower(X + W - 20, Z + 33, 14, H + 4.5));
+  RAISED.push([X + W / 2 - 15, Z + D - 1, X + W / 2 + 15, Z + D + 11, 2.5, 2.5]);               // 台基
+  RAISED.push([X + W / 2 - 11, Z + D + 11, X + W / 2 + 11, Z + D + 24, 2.5, 0]);                // 台阶
 
   const hit = new THREE.Mesh(new THREE.BoxGeometry(W, H + 2, D), new THREE.MeshBasicMaterial({ visible: false }));
   hit.position.set(X + W / 2, (H + 2) / 2, Z + D / 2);
   g.add(hit);
-  clickTargets.push({ mesh: hit, data: { name: '图书馆', type: 'library', floors: F, w: W, d: D, desc: '校区中心建筑，凹形平面、南向开口，6 层，南立面两座 7 层角塔；中庭设大台阶与中式门廊，北楼一层大厅为校园开放周咨询点。' } });
+  clickTargets.push({ mesh: hit, data: { name: '图书馆', type: 'library', floors: F, w: W, d: D, desc: '校区中心建筑，矩形主体，6 层，东北角为高出一截的 8 层楼体；南立面设中式门廊与大台阶，北楼一层大厅为校园开放周咨询点。' } });
   return g;
 }
 world.add(library());
 
-/* 多功能报告厅（圆形，图书馆西南侧） */
-world.add(drum(279.5, 227, 21, 3, {
+/* 多功能报告厅（圆形，图书馆西南侧）：按新卫星图实测，中心距图书馆南墙约 32 m、西缘与图书馆西缘齐平 */
+world.add(drum(273, 208, 21, 3, {
   name: '多功能报告厅', type: 'hall', floors: 3,
   desc: '图书馆西南侧的圆形报告厅，直径约 42 米，承接讲座、演出与大型会议，外立面为弧形玻璃幕墙。'
 }));
@@ -2326,7 +2317,7 @@ lamp(20, 210); lamp(20, 190);
 /* 夜间真实光源：主要路口、广场与庭院 */
 nightLight(317, 440, 1.4, 80, 10);     // 南门
 nightLight(322, 350, 1.2, 70, 10);     // 向真楼前广场
-nightLight(307, 190, 1.1, 60, 9);      // 图书馆中庭
+nightLight(307, 214, 1.1, 60, 9);      // 图书馆前广场
 nightLight(270, 68, 1.2, 80, 9);       // 宿舍区中庭
 nightLight(544, 229, 1.1, 90, 12);     // 田径场
 nightLight(545, 352, 1.0, 70, 10);     // 南侧球场
@@ -2586,15 +2577,15 @@ function makeLabel(text, x, y, z, scale, tier, anchor) {
 
 const LABELS = [
   // [文本, x, y, z, 缩放, 级别, 锚点高度]
-  ['图书馆', 304, 34, 172, 1.15, 'b', 24],
-  ['多功能报告厅', 279, 18, 227, .85, 'b', 10],
+  ['图书馆', 304, 34, 152, 1.15, 'b', 24],
+  ['多功能报告厅', 273, 18, 208, .85, 'b', 10],
   ['向真楼', 324, 28, 294, 1.1, 'b', 20],
   ['向知楼', 428, 27, 170, .92, 'b', 24],
   ['向学楼', 428, 27, 210, .92, 'b', 24],
   ['向心楼', 428, 27, 250, .92, 'b', 24],
   ['味轩餐厅', 90, 13, 203, .95, 'b', 7],
   ['商社', 243.5, 9, 46, .7, 'b', 7],
-  ['九号楼（规划）', 69, 26, 70, .7, 'b', 20],
+  ['九号楼', 69, 26, 70, .7, 'b', 20],
   ['田径场', 544, 14, 229, 1.0, 'c', 1],
   ['球场区', 534, 12, 70, .9, 'c', 1],
   ['南门', 317, 18, 452, .95, 'c', 8],
