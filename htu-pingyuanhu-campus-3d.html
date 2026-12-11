@@ -2595,7 +2595,7 @@ const LABELS = [
   ['运动区', 540, 36, 190, 1.2, 'a', 1]
 ];
 LABELS.forEach(l => labelGroup.add(makeLabel(l[0], l[1], l[2], l[3], l[4], l[5], l[6])));
-[[6, 0], [7, 2], [8, 3]].forEach(p => labelGroup.add(makeLabel(p[0] + ' 号楼', 172 + p[1] * 72, 26, 40, .7, 'b', 20)));
+[[5, 0], [7, 2], [8, 3]].forEach(p => labelGroup.add(makeLabel(p[0] + ' 号楼', 172 + p[1] * 72, 26, 40, .7, 'b', 20)));
 dormS.forEach((n, i) => labelGroup.add(makeLabel(n + ' 号楼', 172 + i * 72, 26, 96, .7, 'b', 20)));
 
 /* ---------------- 颜色空间修正：把作者色从 sRGB 转到线性 ---------------- */
