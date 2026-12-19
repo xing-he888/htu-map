@@ -126,8 +126,8 @@ reset(300, 430, 0);
 /* ================= 5. 穿模 ================= */
 console.log('\n[5] 穿模与贴墙滑动');
 {
-  // 向真楼主体南立面在 z=305；站在两翼之间的凹口里朝北冲刺
-  reset(324, 330, 0);
+  // 正门已开放。从门西侧对准实体墙，避开门廊立柱。
+  reset(312, 330, 0);
   const st = run(240, { KeyW: true, ShiftLeft: true });
   check('冲向建筑不穿模', !st.inSolid, '停在 z=' + W.z.toFixed(2));
   check('被墙挡住后紧贴墙面', W.z > 305 && W.z < 306.2, 'z=' + W.z.toFixed(3) + '（墙面 z=305）');
@@ -138,6 +138,14 @@ console.log('\n[5] 穿模与贴墙滑动');
   for (let i = 0; i < 90; i++) C.updateCamera(DT);
   check('贴墙时可横向滑动', Math.abs(W.x - x0) > 1.0 && Math.abs(W.z - z0) < 0.05,
     '横移 ' + Math.abs(W.x - x0).toFixed(2) + ' m，z 变化 ' + Math.abs(W.z - z0).toFixed(4));
+
+  // 从正门穿过大厅，连续登上二层，再原路退出。
+  reset(324, 330, 0);
+  const climb = run(600, { KeyW: true });
+  check('向真楼正门可通行并到达二层', !climb.inSolid && W.z < 282 && Math.abs(W.groundY - 5.9) < 0.1);
+  W.yaw = W.tYaw = Math.PI;
+  const descend = run(690, { KeyW: true });
+  check('向真楼楼梯可下行并走回广场', !descend.inSolid && W.z > 326 && W.groundY < 0.1);
 
   reset(300, 430, 0);
   const st2 = run(600, { KeyS: true, ShiftLeft: true });
