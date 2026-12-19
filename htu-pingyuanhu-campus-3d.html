@@ -1470,16 +1470,42 @@ function gateSouth(cx) {
   base.position.set(cx, 0.2, zF);
   g.add(base);
 
-  // 两侧门房：砖石框架 + 玻璃幕墙 + 蓝色斜坡玻璃雨棚 + 方柱灯箱 + 闸机/道闸
+  // 两侧门房：实体墙 + 局部玻璃窗 + 蓝色斜坡玻璃雨棚 + 方柱灯箱 + 闸机/道闸
+  const boothGlass = new THREE.MeshStandardMaterial({
+    color: 0x779bad, transparent: true, opacity: 0.42, depthWrite: false, roughness: 0.15
+  });
   const canopyMat = new THREE.MeshStandardMaterial({ color: 0x3b6378, roughness: 0.35, metalness: 0.45 });
   const barrierRed = new THREE.MeshStandardMaterial({ color: 0xb8362a, roughness: 0.5 });
   for (let i = -1; i <= 1; i += 2) {
     const hx = cx + i * 30;
     const hz = CD - 12;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(16, 6.4, 14),
-      [MAT.glass, MAT.glass, MAT.metal, MAT.metal, MAT.glass, MAT.glass]);
-    body.position.set(hx, 3.2, hz);
-    body.castShadow = true; g.add(body);
+    // 临街和朝车道的墙各留一扇窗，其余两面封闭。
+    function panel(x,y,z,w,h,d,mat=MAT.white) {
+      const part = box(w,h,d,mat);
+      part.position.set(hx+x,y,hz+z);
+      part.castShadow = mat !== boothGlass;
+      g.add(part);
+    }
+    panel(0,0.75,0,16,1.5,14);
+    panel(0,5.3,0,16,2.2,14);
+    panel(0,2.85,-6.8,16,2.7,0.4);
+    panel(i*7.8,2.85,0,0.4,2.7,13.2);
+    for (const side of [false,true]) {
+      const span = side ? 13.2 : 16;
+      const width = side ? 5 : 7;
+      const jamb = (span-width)/2;
+      function strip(u,y,w,h,d,mat) {
+        if (side) panel(-i*7.8,y,u,d,h,w,mat);
+        else panel(u,y,6.8,w,h,d,mat);
+      }
+      for (const sign of [-1,1]) {
+        strip(sign*(width+jamb)/2,2.85,jamb,2.7,0.4,MAT.white);
+        strip(sign*(width/2-0.07),2.85,0.14,2.7,0.44,MAT.metal);
+        strip(0,2.85+sign*1.28,width,0.14,0.5,MAT.metal);
+      }
+      strip(0,2.85,0.1,2.42,0.16,MAT.metal);
+      strip(0,2.85,width-0.28,2.42,0.04,boothGlass);
+    }
     // 门房转角石材边框柱 + 屋顶女儿墙
     [-7.9, 7.9].forEach(dx => [-6.9, 6.9].forEach(dz => {
       const corner = box(0.9, 6.6, 0.9, MAT.white);
