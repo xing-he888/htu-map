@@ -754,15 +754,15 @@ function westAudit_north(THREE, envGroup, westBlock, addBox, makeCanvas) {
       xy.solid(xyTileShade, 1.0, 3.6, 0.65, fx, 2.45, xySouth + 0.32);
     }
 
-    // 2F 中央挑空大窗幕墙与斜向贴砖侧扶撑（位于“学苑餐厅”文字后方）
+    // 2F 中央挑空大窗幕墙（位于“学苑餐厅”文字后方，不挡字）
     xy.solid(xyFrame, 13.0, 3.85, 0.12, xyEc, 7.1, xySouth + 0.06);
     xy.glass(0x3a6173, 12.6, 3.55, 0.08, xyEc, 7.1, xySouth + 0.12);
     row(6, 2.1, function (m) {
       xy.solid(xyMullion, 0.07, 3.7, 0.08, xyEc + m, 7.1, xySouth + 0.16);
     });
-    // 两侧斜撑贴砖翼墙
+    // 两侧内收贴砖斜支撑（紧贴内侧 ±2.2 主翅柱后缘，避免穿插在“学苑”“餐厅”字缝中）
     for (var bs = -1; bs <= 1; bs += 2) {
-      xy.solid(xyTile, 0.65, 3.2, 2.2, xyEc + bs * 5.2, 6.2, xySouth + 1.4, -0.45, 0, 0);
+      xy.solid(xyTileShade, 0.42, 2.2, 0.9, xyEc + bs * 2.2, 5.95, xySouth + 1.05, -0.35, 0, 0);
     }
 
     // 标志性圆弧包边（bullnose）米白小方砖主入口大雨棚（宽 20.8m，前挑 4.2m，厚 1.2m）
@@ -805,13 +805,13 @@ function westAudit_north(THREE, envGroup, westBlock, addBox, makeCanvas) {
       xy.solid(0x467b3e, 3.6, 0.14, 1.8, px, 2.02, xySouth + 2.0);
     }
 
-    // 1F 退凹多扇铝框玻璃门厅（位于台阶上方 y=0.90 起）
-    xy.solid(xyFrame, 9.6, 2.75, 0.16, xyEc, 2.275, xySouth + 0.10);
+    // 1F 退凹多扇铝框玻璃门厅（位于台阶上方 y=0.90 起，顶高止于 y=3.02 以让出横幅）
+    xy.solid(xyFrame, 9.6, 2.15, 0.16, xyEc, 1.975, xySouth + 0.10);
     row(4, 2.25, function (dx) {
-      xy.glass(0x2f4f5c, 1.95, 2.45, 0.08, xyEc + dx, 2.15, xySouth + 0.18);
-      xy.solid(0xc9d0d4, 0.09, 2.5, 0.10, xyEc + dx, 2.15, xySouth + 0.21);
+      xy.glass(0x2f4f5c, 1.95, 1.98, 0.08, xyEc + dx, 1.94, xySouth + 0.18);
+      xy.solid(0xc9d0d4, 0.09, 2.02, 0.10, xyEc + dx, 1.94, xySouth + 0.21);
       // 门玻璃红色防撞横条
-      xy.solid(0xb8352e, 1.92, 0.09, 0.04, xyEc + dx, 2.05, xySouth + 0.24);
+      xy.solid(0xb8352e, 1.92, 0.08, 0.04, xyEc + dx, 1.85, xySouth + 0.24);
     });
     // 门厅两侧 1F 格栅大窗
     for (var sps = -1; sps <= 1; sps += 2) {
@@ -823,8 +823,9 @@ function westAudit_north(THREE, envGroup, westBlock, addBox, makeCanvas) {
       });
     }
 
-    // 门厅正上方双联红米色宣传横幅（实景 26 标志细节）
-    var banner = makeDiningBannerMesh(9.4, 1.32, xyEc, 3.68, xySouth + 0.28);
+    // 门厅正上方双联红米色宣传横幅（前移至 xySouth + 0.72 彻底避开 ±2.2 暗托壁柱穿模）
+    xy.solid(0x52585e, 9.6, 1.24, 0.06, xyEc, 3.63, xySouth + 0.68);
+    var banner = makeDiningBannerMesh(9.4, 1.18, xyEc, 3.63, xySouth + 0.73);
     if (banner) xueyuanGroup.add(banner);
 
     // 入口南侧深灰蓝石材铺装广场前坪（北接建筑，南止局部 +20.4，距正学路中心 +25 留 4.6m）
@@ -1028,8 +1029,11 @@ function westAudit_north(THREE, envGroup, westBlock, addBox, makeCanvas) {
     row(6, 2.85, function (dx) {
       xfB.solid(0xc2c7ca, 0.08, 3.55, 0.10, eCX + dx, 2.30, eSouth + 0.14);
     });
-    // 中央双开自动玻璃门红/暖色提示条
-    xfB.solid(0x8e3a32, 3.4, 0.10, 0.05, eCX, 1.75, eSouth + 0.18);
+    // 中央双开自动玻璃门框与齐平红色防撞带（与左右竖梃对齐，消除浮空横条观感）
+    xfB.solid(0x2e353b, 5.75, 0.10, 0.12, eCX, 3.12, eSouth + 0.13);
+    xfB.solid(0x8e3a32, 5.65, 0.08, 0.03, eCX, 1.72, eSouth + 0.15);
+    xfB.solid(0xc2c7ca, 0.07, 1.1, 0.08, eCX - 0.18, 1.72, eSouth + 0.18);
+    xfB.solid(0xc2c7ca, 0.07, 1.1, 0.08, eCX + 0.18, 1.72, eSouth + 0.18);
     // 2F 横向连续玻璃窗
     xfB.solid(0x2e353b, 17.6, 2.55, 0.14, eCX, 6.80, eSouth + 0.05);
     xfB.glass(0x3f6578, 17.2, 2.30, 0.08, eCX, 6.80, eSouth + 0.10);
@@ -1106,13 +1110,20 @@ function westAudit_north(THREE, envGroup, westBlock, addBox, makeCanvas) {
       xfB.glass(0x3a5866, 2.4, 1.25, 0.08, wCX + dx, 5.2, wSouth + 0.09);
       xfB.solid(0x5c6368, 2.6, 1.1, 0.12, wCX + dx, 2.4, wSouth + 0.05);
     });
-    xfB.solid(0x5b6064, 2.8, 2.6, 0.14, wWest - 0.06, 1.3, wCZ + 3.0);
+    // 修正：原宽/深写反导致门板横插出墙面 2.8m；改为贴合西立面 Z 向展开
+    xfB.solid(0x5b6064, 0.14, 2.6, 2.8, wWest - 0.06, 1.3, wCZ + 3.0);
     xfB.solid(0xb8bec2, 0.42, 7.6, 0.42, wWest - 0.25, 3.8, wCZ - 3.6);
     xfB.solid(0xb8bec2, 0.36, 7.6, 0.36, wWest - 0.22, 3.8, wCZ - 5.2);
 
     xfB.commit('audit-xuefu');
-    // 面向正南 (+Z) 招牌（估算位置与配色，无地面实景图）
-    var xfSign = makeSignMesh('学 府 餐 厅', 11.2, 1.42, '#5e2c26', '#d9bf78', '#f5dca0', eCX, 5.56, eSouth + 3.22, 0);
+    // 面向正南 (+Z) 招牌（加背衬托板与居中双线边框）
+    var xfBack = new THREE.Mesh(
+      new THREE.BoxGeometry(12.2, 1.62, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0x363b40, roughness: 0.6, metalness: 0.3 })
+    );
+    xfBack.position.set(eCX, 5.56, eSouth + 3.12);
+    xuefuGroup.add(xfBack);
+    var xfSign = makeSignMesh('学 府 餐 厅', 11.8, 1.48, '#6a2621', '#e6c879', '#f7dfa0', eCX, 5.56, eSouth + 3.22, 0);
     if (xfSign) xuefuGroup.add(xfSign);
   }
 

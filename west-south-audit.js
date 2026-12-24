@@ -409,18 +409,111 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
 
   // =========================================================================
   // 12. 印务中心 - 28_印务中心.jpg, 01/h17, 01/h01, 02/h34
-  // 地面实景 28_印务中心.jpg 显示门面为浅米灰白砖墙、2 层高度、红底白字“印务中心”
-  // 横幅看板及两侧暗红雨篷；因模型为 3 层沿河组合体，本轮不作 scale.y 改动，层数差异写待核。
+  // 地面实景 28_印务中心.jpg 清晰确认：2 层浅米灰白砖墙、顶冠大红底白字“印务中心”
+  // 横向招牌、4 级台阶、点支玻璃小雨棚、左右暗红斜遮阳篷及门左红色竖牌。
   // =========================================================================
   var printing = envGroup.getObjectByName('印务中心');
-  if (printing) {
-    recolorWestBlock(printing, [
-      [0xb48361, 0xdad8cf],
-      [0x9f7152, 0xc9c6bc],
-      [0x8e6346, 0xb8b5ab],
-      [0x606569, 0x7e94a4]
-    ]);
-    modified.push('印务中心（墙体改为浅米灰白，屋面浅蓝灰；28_印务中心.jpg 门面为 2 层与模型 3 层差异待核）');
+  if (printing && typeof addBox === 'function') {
+    printing.children.forEach(function (ch) { ch.visible = false; });
+    var prWall = mkMat(0xdedcd3, 0.86, 0.02);
+    var prBase = mkMat(0x6d7276, 0.85, 0.04);
+    var prRoof = mkMat(0x88939c, 0.80, 0.08);
+    var prRed  = mkMat(0xb6272e, 0.52, 0.12);
+    var prAwning = mkMat(0x861e26, 0.72, 0.04);
+    var prGlass = mkMat(0x4b7488, 0.18, 0.35);
+    var prSteel = mkMat(0xcfd4d8, 0.35, 0.75);
+    var prStep  = mkMat(0xc4c0b8, 0.86, 0.02);
+    var prW = 28, prD = 14, prH = 7.8; // 2 层真实高度
+
+    addBox(printing, prW, prH, prD, 0, prH * 0.5, 0, prWall, true, true);
+    addBox(printing, prW + 0.3, 0.55, prD + 0.3, 0, 0.275, 0, prBase, false, true);
+    addBox(printing, prW + 0.4, 0.3, prD + 0.4, 0, prH + 0.15, 0, prRoof, false, true);
+
+    // 顶冠大红底白字“印务中心”横幅招牌（含白弧装饰与右侧业务红签）
+    addBox(printing, 15.6, 2.15, 0.28, 0, prH + 1.05, prD * 0.5 + 0.08, prRed, true, true);
+    if (typeof makeCanvas === 'function') {
+      var prPair = makeCanvas(1024, 144);
+      var prC = prPair[0], prG = prPair[1];
+      prG.fillStyle = '#c2262e';
+      prG.fillRect(0, 0, 1024, 144);
+      // 右侧弧形浅灰白衬底
+      prG.fillStyle = '#ebeef0';
+      prG.beginPath();
+      prG.moveTo(760, 0); prG.lineTo(1024, 0); prG.lineTo(1024, 144); prG.lineTo(690, 144);
+      prG.quadraticCurveTo(750, 72, 760, 0);
+      prG.fill();
+      // 左侧校徽简圆与大白字“印务中心”
+      prG.strokeStyle = '#fff'; prG.lineWidth = 5;
+      prG.beginPath(); prG.arc(118, 72, 34, 0, Math.PI * 2); prG.stroke();
+      prG.fillStyle = '#fff';
+      prG.font = 'bold 80px "PingFang SC","Microsoft YaHei",sans-serif';
+      prG.textAlign = 'center'; prG.textBaseline = 'middle';
+      prG.fillText('印 务 中 心', 435, 76);
+      // 右侧 6 个服务小标签
+      prG.fillStyle = '#c2262e';
+      var tags = ['打印复印', '装订排版', '条幅喷绘', 'PPT制作', '课程录制', '视频剪辑'];
+      prG.font = 'bold 18px "PingFang SC","Microsoft YaHei",sans-serif';
+      for (var ti = 0; ti < 6; ti++) {
+        var tx = 795 + (ti % 2) * 112, ty = 22 + Math.floor(ti / 2) * 38;
+        prG.fillRect(tx, ty, 98, 28);
+        prG.fillStyle = '#fff';
+        prG.fillText(tags[ti], tx + 49, ty + 15);
+        prG.fillStyle = '#c2262e';
+      }
+      var prTex = new THREE.CanvasTexture(prC);
+      if (THREE.sRGBEncoding !== undefined) prTex.encoding = THREE.sRGBEncoding;
+      var prSignMat = new THREE.MeshStandardMaterial({ map: prTex, roughness: 0.45, metalness: 0.08 });
+      var prSign = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 2.04), prSignMat);
+      prSign.position.set(0, prH + 1.05, prD * 0.5 + 0.24);
+      printing.add(prSign);
+
+      // 门左侧红色竖版小招牌
+      var vpPair = makeCanvas(180, 260);
+      var vpC = vpPair[0], vpG = vpPair[1];
+      vpG.fillStyle = '#b6272e'; vpG.fillRect(0, 0, 180, 260);
+      vpG.strokeStyle = '#fff'; vpG.lineWidth = 6; vpG.strokeRect(8, 8, 164, 244);
+      vpG.fillStyle = '#fff'; vpG.font = 'bold 46px "PingFang SC","Microsoft YaHei",sans-serif';
+      vpG.textAlign = 'center'; vpG.textBaseline = 'middle';
+      vpG.fillText('印务', 90, 96); vpG.fillText('中心', 90, 158);
+      var vpTex = new THREE.CanvasTexture(vpC);
+      if (THREE.sRGBEncoding !== undefined) vpTex.encoding = THREE.sRGBEncoding;
+      var vpMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.95), new THREE.MeshStandardMaterial({ map: vpTex, roughness: 0.5 }));
+      vpMesh.position.set(-3.45, 2.0, prD * 0.5 + 0.08);
+      printing.add(vpMesh);
+    }
+
+    // 4 级入口台阶 + 不锈钢双开玻璃门 + 点支玻璃拉杆小雨棚
+    for (var ps = 0; ps < 4; ps++) {
+      var psh = (4 - ps) * 0.14;
+      addBox(printing, 8.8, psh, 0.42, 0, psh * 0.5, prD * 0.5 + 0.35 + ps * 0.42, prStep, false, true);
+    }
+    addBox(printing, 3.6, 2.65, 0.12, 0, 1.88, prD * 0.5 + 0.05, prGlass, false, true);
+    addBox(printing, 3.8, 0.12, 0.16, 0, 3.22, prD * 0.5 + 0.06, prSteel, false, true);
+    var pCanopy = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 0.08, 1.45),
+      new THREE.MeshStandardMaterial({ color: 0x8cc2b8, transparent: true, opacity: 0.62, roughness: 0.15, metalness: 0.2 })
+    );
+    pCanopy.position.set(0, 3.55, prD * 0.5 + 0.72);
+    printing.add(pCanopy);
+    for (var prx = -2.2; prx <= 2.21; prx += 2.2) {
+      addBox(printing, 0.05, 0.05, 1.35, prx, 3.92, prD * 0.5 + 0.58, prSteel, false, false);
+    }
+
+    // 左右暗红倾斜遮阳篷 + 1F/2F 窗阵
+    for (var side of [-1, 1]) {
+      var awn = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 1.25), prAwning);
+      awn.position.set(side * 6.8, 3.18, prD * 0.5 + 0.56);
+      awn.rotation.x = 0.28;
+      awn.castShadow = true;
+      printing.add(awn);
+      addBox(printing, 2.8, 1.65, 0.08, side * 6.8, 2.05, prD * 0.5 + 0.04, prGlass, false, true);
+      addBox(printing, 2.8, 1.65, 0.08, side * 6.8, 5.75, prD * 0.5 + 0.04, prGlass, false, true);
+      // 背面窗排
+      addBox(printing, 2.8, 1.65, 0.08, side * 6.8, 5.75, -prD * 0.5 - 0.04, prGlass, false, true);
+    }
+    addBox(printing, 3.2, 1.65, 0.08, 0, 5.75, prD * 0.5 + 0.04, prGlass, false, true);
+
+    modified.push('印务中心（依 28_印务中心.jpg 重建为真实 2 层浅米灰白砖墙、大红顶冠招牌、暗红遮阳篷、玻璃小雨棚与 4 级台阶）');
   }
 
   // =========================================================================
@@ -474,7 +567,63 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
       addBox(hall, 6.2, 9.6, 26.0, hs * 18.8, 4.8, -5.0, hallWing, true, true);
       addBox(hall, 6.5, 0.24, 26.3, hs * 18.8, 9.72, -5.0, hallWingRoof, false, true);
     }
-    modified.push('帕瓦罗蒂音乐厅 · 音乐艺术中心（屋顶增补深蓝灰金属弧顶与纵脊肋条；依 09_音乐艺术中心.jpg 两侧附翼调整为冷浅灰白）');
+
+    // 依 09_音乐艺术中心.jpg 补建标志性深蓝反光玻璃立方体门厅（南主入口 z=+18..+23）
+    var hBlueGlass = new THREE.MeshStandardMaterial({
+      color: 0x165e9c, roughness: 0.14, metalness: 0.58,
+      emissive: 0x0b2c4a, emissiveIntensity: 0.18
+    });
+    var hDarkDoor = mkMat(0x1f2830, 0.35, 0.5);
+    var hStep = mkMat(0xb6bcc2, 0.85, 0.04);
+    var hLobbyZ = 20.6;
+    addBox(hall, 11.4, 8.2, 5.2, 0, 4.6, hLobbyZ, hBlueGlass, true, true);
+    // 门厅银灰玻璃幕墙竖梃与压边
+    addBox(hall, 11.6, 0.18, 5.4, 0, 8.75, hLobbyZ, hallRib, false, true);
+    for (var mx = -5.7; mx <= 5.71; mx += 2.85) {
+      addBox(hall, 0.09, 8.2, 0.1, mx, 4.6, hLobbyZ + 2.62, hallRib, false, false);
+    }
+    // 内凹深灰玻璃双开大门 + 5 级宽石阶
+    addBox(hall, 4.6, 3.8, 0.16, 0, 2.4, hLobbyZ + 2.62, hDarkDoor, false, true);
+    for (var hst = 0; hst < 5; hst++) {
+      var hsh = (5 - hst) * 0.14;
+      addBox(hall, 10.6 - hst * 0.2, hsh, 0.42, 0, hsh * 0.5, hLobbyZ + 2.82 + hst * 0.42, hStep, false, true);
+    }
+    // 门厅金字横额 & 左侧墙竖排金字“逸夫音乐”
+    if (typeof makeCanvas === 'function') {
+      var hmPair = makeCanvas(640, 120);
+      var hmC = hmPair[0], hmG = hmPair[1];
+      hmG.clearRect(0, 0, 640, 120);
+      hmG.fillStyle = '#e8c468';
+      hmG.font = 'bold 48px "STKaiti","KaiTi","PingFang SC",serif';
+      hmG.textAlign = 'center'; hmG.textBaseline = 'middle';
+      hmG.fillText('帕瓦罗蒂音乐艺术中心', 320, 62);
+      var hmTex = new THREE.CanvasTexture(hmC);
+      if (THREE.sRGBEncoding !== undefined) hmTex.encoding = THREE.sRGBEncoding;
+      var hmMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(8.8, 1.65),
+        new THREE.MeshStandardMaterial({ map: hmTex, transparent: true, roughness: 0.4, metalness: 0.45 })
+      );
+      hmMesh.position.set(0, 6.25, hLobbyZ + 2.68);
+      hall.add(hmMesh);
+
+      var yvPair = makeCanvas(160, 520);
+      var yvC = yvPair[0], yvG = yvPair[1];
+      yvG.clearRect(0, 0, 160, 520);
+      yvG.fillStyle = '#e4be64';
+      yvG.font = 'bold 92px "STKaiti","KaiTi",serif';
+      yvG.textAlign = 'center'; yvG.textBaseline = 'middle';
+      ['逸', '夫', '音', '乐'].forEach(function (ch, idx) { yvG.fillText(ch, 80, 78 + idx * 120); });
+      var yvTex = new THREE.CanvasTexture(yvC);
+      if (THREE.sRGBEncoding !== undefined) yvTex.encoding = THREE.sRGBEncoding;
+      var yvMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.4, 7.8),
+        new THREE.MeshStandardMaterial({ map: yvTex, transparent: true, roughness: 0.4, metalness: 0.45 })
+      );
+      yvMesh.position.set(-10.5, 11.8, 18.18);
+      hall.add(yvMesh);
+    }
+
+    modified.push('帕瓦罗蒂音乐厅 · 音乐艺术中心（屋顶深蓝灰弧顶 + 依 09_音乐艺术中心.jpg 补建深蓝反光玻璃立方门厅、5 级石阶与金字“帕瓦罗蒂音乐艺术中心 / 逸夫音乐”）');
   }
 
   // =========================================================================
