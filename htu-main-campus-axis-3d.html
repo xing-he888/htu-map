@@ -5071,67 +5071,309 @@ const bulbs = new THREE.MeshStandardMaterial({color:0xfff7e6, emissive:0xffdd98}
       light.position.set(0,4.65,0); lamp.add(light); nightLights.push(light);
     }
   }
-  const monument=new THREE.Group();
-  monument.position.z=-75; envGroup.add(monument);
-  for(let i=0;i<6;i++)
-    addBox(monument,30-i*1.04,.16,16-i*1.04,0,.08+i*.16,0,pale);
-  for(const [w,h,d,y,m] of [[5.8,.32,4.6,1.12,matStoneDark],[4.9,.24,3.9,1.4,red],
-    [4.38,2.62,3.48,2.83,red],[4.6,.16,3.7,4.22,red],[3.35,.22,2.65,4.41,pale]])
-    addBox(monument,w,h,d,0,y,0,m);
-  const [canvas,ctx]=makeCanvas(768,270);
-  ctx.fillStyle="#eee5d5";ctx.fillRect(0,0,768,270);
-  ctx.strokeStyle="#a79574";ctx.lineWidth=5;ctx.strokeRect(12,12,744,246);
-  ctx.fillStyle="#623933";ctx.font="bold 126px STKaiti, KaiTi, serif";ctx.textAlign="center";
-  ctx.fillText("毛 泽 东",384,180);
-  const plaque=new THREE.CanvasTexture(canvas); plaque.encoding=THREE.sRGBEncoding;
-  addBox(monument,2.58,.91,.06,0,2.92,1.76,new THREE.MeshStandardMaterial({map:plaque}));
-  // 暖色石雕，长衣下摆与肩部用连续截面塑形
-  const figure=new THREE.Group(); figure.position.y=4.52; monument.add(figure);
-  const clay=material(0xe3b27e), shade=material(0xba875d);
-  const ball=(...args)=>oval(figure,clay,...args);
-  const limb=(...args)=>rod(figure,clay,...args);
-  for(const s of [-1,1]){
-    ball(.46*s,.15,.14,.31,.16,.57);
-    limb([.46*s,.18,0],[.34*s,2.8,0],.29,.4);
+  // =========================================================================
+  // 6.1 毛主席像纪念广场精修版（严格对照 06_毛主席像.jpg 地面实景）
+  //     含：6 级青灰分色台阶 / 双层宽大墨绿青灰承台 / 微收分抛光枣红花岗岩基座 /
+  //         汉白玉「毛 泽 东 1893—1976」铭牌 / 敞开大衣深褶挥手立像
+  // =========================================================================
+  const monument = new THREE.Group();
+  monument.name = "毛主席像";
+  monument.position.z = -75;
+  envGroup.add(monument);
+
+  // 程序化抛光枣红花岗岩纹理（含晶粒质感与竖向干挂石材接缝）
+  function makePolishedRedGraniteTex() {
+    const [c, g] = makeCanvas(512, 512);
+    g.fillStyle = "#7c2c28";
+    g.fillRect(0, 0, 512, 512);
+    let sd = 4209;
+    const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+    for (let i = 0; i < 18000; i++) {
+      const px = rnd() * 512, py = rnd() * 512, r = rnd();
+      g.fillStyle = r < 0.35 ? "rgba(62,18,16,0.38)" : (r < 0.72 ? "rgba(154,68,62,0.32)" : "rgba(218,165,152,0.18)");
+      g.fillRect(px, py, 2, 2);
+    }
+    // 细腻干挂分格缝
+    g.strokeStyle = "rgba(42,14,12,0.52)";
+    g.lineWidth = 2;
+    for (let x = 128; x < 512; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke(); }
+    for (let y = 128; y < 512; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.encoding = THREE.sRGBEncoding;
+    return t;
   }
-  const rings=[[0,.69],[1.14,.7],[1.17,.8],[.91,2.87],[.98,3.85],[.91,4.13],[.44,4.33],[0,4.35]];
-  const coat=new THREE.LatheGeometry(rings.map(p=>new THREE.Vector2(...p)),64);
-  const pos=coat.attributes.position;
-  for(let i=0;i<pos.count;i++){
-    const a=Math.atan2(pos.getX(i),pos.getZ(i)), y=pos.getY(i);
-    pos.setZ(i,pos.getZ(i)*.61+.046*Math.cos(12*a)*Math.max(0,3-y));
-    pos.setY(i,y+.12*Math.sin(a)*Math.max(0,2-y));
+  const redGraniteTex = makePolishedRedGraniteTex();
+  const matRedPolished = new THREE.MeshStandardMaterial({
+    map: redGraniteTex, color: 0xb85249, roughness: 0.30, metalness: 0.12
+  });
+  const matRedTrim = new THREE.MeshStandardMaterial({
+    color: 0x7d2d27, roughness: 0.36, metalness: 0.10
+  });
+  const matStepTread = new THREE.MeshStandardMaterial({
+    map: makeGraniteTexture("#c8cbd0", 0.18, 8, 2, false), roughness: 0.72, metalness: 0.04
+  });
+  const matStepRiser = new THREE.MeshStandardMaterial({ color: 0x5c646b, roughness: 0.82 });
+  const matBaseGreenGray = new THREE.MeshStandardMaterial({
+    map: makeGraniteTexture("#53615e", 0.2, 4, 2, false), roughness: 0.42, metalness: 0.1
+  });
+  const matPlinthCap = new THREE.MeshStandardMaterial({
+    color: 0x9aa29e, roughness: 0.52, metalness: 0.08
+  });
+
+  // 1) 6 级宽大青灰台阶平台（浅踏面 + 深踢面，增强实景阶梯层次节奏）
+  for (let i = 0; i < 6; i++) {
+    const sw = 32 - i * 1.1;
+    const sd = 17.5 - i * 1.05;
+    const sy = i * 0.16;
+    addBox(monument, sw, 0.14, sd, 0, sy + 0.07, 0, matStepRiser, true, true);
+    addBox(monument, sw + 0.04, 0.03, sd + 0.04, 0, sy + 0.15, 0, matStepTread, false, true);
   }
-  coat.computeVertexNormals(); mesh(figure,coat,clay,0,0,0);
-  limb([0,4.2,0],[0,4.66,0],.37,.27);
-  for(const s of [-1,1]){
-    ball(s*.28,4.06,.43,.17,.42,.09).rotation.z=-s*.57;
-    ball(s*.404,4.85,.04,.085,.144,.08);
-    oval(figure,shade,s*.165,4.93,.429,.115,.032,.036).rotation.z=s*.12;
-    ball(s*.166,4.98,.426,.15,.048,.05);
+  const platTop = 0.96;
+
+  // 2) 宽大双层墨绿青灰花岗岩承台（明显超出红基座一圈，还原实景厚重感）
+  addBox(monument, 8.6, 0.24, 6.2, 0, platTop + 0.12, 0, matBaseGreenGray, true, true);
+  addBox(monument, 7.6, 0.26, 5.4, 0, platTop + 0.37, 0, matBaseGreenGray, true, true);
+  addBox(monument, 7.72, 0.05, 5.52, 0, platTop + 0.50, 0, matPlinthCap, false, true);
+
+  // 3) 庄重微收分梯形枣红花岗岩基座（下宽 5.1×3.9 -> 上宽 4.5×3.4，高 3.05m）
+  function makeTaperedBox(bw, bd, tw, td, h) {
+    const hw0 = bw * 0.5, hd0 = bd * 0.5, hw1 = tw * 0.5, hd1 = td * 0.5;
+    const verts = new Float32Array([
+      // Front (+Z)
+      -hw0, 0, hd0,  hw0, 0, hd0,  hw1, h, hd1,  -hw0, 0, hd0,  hw1, h, hd1,  -hw1, h, hd1,
+      // Back (-Z)
+       hw0, 0,-hd0, -hw0, 0,-hd0, -hw1, h,-hd1,   hw0, 0,-hd0, -hw1, h,-hd1,   hw1, h,-hd1,
+      // Left (-X)
+      -hw0, 0,-hd0, -hw0, 0, hd0, -hw1, h, hd1,  -hw0, 0,-hd0, -hw1, h, hd1,  -hw1, h,-hd1,
+      // Right (+X)
+       hw0, 0, hd0,  hw0, 0,-hd0,  hw1, h,-hd1,   hw0, 0, hd0,  hw1, h,-hd1,   hw1, h, hd1,
+      // Top (+Y)
+      -hw1, h, hd1,  hw1, h, hd1,  hw1, h,-hd1,  -hw1, h, hd1,  hw1, h,-hd1,  -hw1, h,-hd1,
+    ]);
+    const uvs = new Float32Array([
+      0,0, 1,0, 1,1,  0,0, 1,1, 0,1,
+      0,0, 1,0, 1,1,  0,0, 1,1, 0,1,
+      0,0, 1,0, 1,1,  0,0, 1,1, 0,1,
+      0,0, 1,0, 1,1,  0,0, 1,1, 0,1,
+      0,0, 1,0, 1,1,  0,0, 1,1, 0,1,
+    ]);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(verts, 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+    geo.computeVertexNormals();
+    return geo;
   }
-  for(let i=0;i<5;i++) ball(0,3.75-i*.39,.62,.051,.051,.045);
-  ball(0,4.91,.04,.421,.537,.44);
-  ball(0,4.68,.16,.344,.29,.328);
-  ball(0,4.85,.47,.078,.14,.095);
-  ball(0,4.69,.485,.127,.032,.032);
-  oval(figure,shade,0,5.18,-.09,.446,.324,.449);
-  ball(.86,3.92,0,.37,.39,.37);
-  limb([.86,4,0],[1.17,3,.04],.36,.29);
-  limb([1.17,3,.04],[1.33,2.17,.29],.3,.245);
-  ball(1.34,2.04,.32,.17,.32,.18);
-  ball(-.84,4,.02,.41,.41,.4);
-  limb([-.82,4,0],[-1.57,4.76,.33],.41,.3);
-  ball(-1.57,4.76,.33,.31,.32,.31);
-  limb([-1.57,4.76,.33],[-1.99,5.69,.67],.31,.226);
-  ball(-2.04,5.82,.71,.192,.277,.107).rotation.z=.25;
-  for(let i=0;i<4;i++){
-    const x=-2.19+i*.09;
-    limb([x,5.94,.72],[x-.105+i*.029,6.29-.045*Math.abs(i-1),.76],.054,.039);
+  const pedBaseY = platTop + 0.52;
+  const pedH = 3.05;
+  const pedBody = new THREE.Mesh(makeTaperedBox(5.1, 3.9, 4.55, 3.45, pedH), matRedPolished);
+  pedBody.position.y = pedBaseY;
+  pedBody.castShadow = true;
+  pedBody.receiveShadow = true;
+  monument.add(pedBody);
+  // 顶部压顶线脚与雕塑石座
+  const pedCapY = pedBaseY + pedH;
+  addBox(monument, 4.78, 0.14, 3.68, 0, pedCapY + 0.07, 0, matRedTrim, true, true);
+  addBox(monument, 3.45, 0.24, 2.75, 0, pedCapY + 0.26, 0, matPlinthCap, true, true);
+
+  // 4) 正面汉白玉镶嵌铭牌（「毛 泽 东」红金大字 + 「1893—1976」）
+  const [canvas, ctx] = makeCanvas(800, 380);
+  ctx.fillStyle = "#ece9e2";
+  ctx.fillRect(0, 0, 800, 380);
+  // 细腻汉白玉淡灰云纹
+  for (let i = 0; i < 18; i++) {
+    ctx.strokeStyle = "rgba(182,178,168,0.28)";
+    ctx.lineWidth = 2 + (i % 3);
+    ctx.beginPath();
+    ctx.moveTo(0, 20 * i);
+    ctx.bezierCurveTo(240, 20 * i + 26, 540, 20 * i - 22, 800, 20 * i + 10);
+    ctx.stroke();
   }
-  limb([-1.95,5.78,.72],[-1.76,6,.77],.078,.05);
-  const flood=new THREE.PointLight(0xffdfae,0,14);
-  flood.position.set(-2,6,5); monument.add(flood); nightLights.push(flood);
+  ctx.strokeStyle = "#b99a62";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(14, 14, 772, 352);
+  ctx.fillStyle = "#8d2822";
+  ctx.font = "bold 148px STKaiti, KaiTi, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("毛 泽 东", 400, 170);
+  ctx.fillStyle = "#7a3b34";
+  ctx.font = "bold 52px 'PingFang SC', Georgia, serif";
+  ctx.fillText("1893 — 1976", 400, 286);
+  const plaqueTex = new THREE.CanvasTexture(canvas);
+  plaqueTex.encoding = THREE.sRGBEncoding;
+  const plaqueFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(2.85, 1.38, 0.08),
+    new THREE.MeshStandardMaterial({ color: 0xb99a62, roughness: 0.35, metalness: 0.45 })
+  );
+  // 按梯形正面倾斜角精确贴合基座斜坡
+  const frontTilt = -Math.atan2((3.9 - 3.45) * 0.5, pedH);
+  const plaqueCenterZ = 1.95 - (1.65 / pedH) * 0.225 + 0.04;
+  plaqueFrame.position.set(0, pedBaseY + 1.65, plaqueCenterZ);
+  plaqueFrame.rotation.x = frontTilt;
+  monument.add(plaqueFrame);
+  const plaqueFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.68, 1.24),
+    new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.42, metalness: 0.05 })
+  );
+  plaqueFace.position.set(0, pedBaseY + 1.65, plaqueCenterZ + 0.046);
+  plaqueFace.rotation.x = frontTilt;
+  monument.add(plaqueFace);
+
+  // 5) 精雕毛主席挥手立像（暖金汉白玉柔光质感，敞开大衣深褶 + 挺拔迈步）
+  const figure = new THREE.Group();
+  figure.position.y = pedCapY + 0.38;
+  monument.add(figure);
+
+  const statueMat = new THREE.MeshStandardMaterial({
+    color: 0xc99455, roughness: 0.48, metalness: 0.08
+  });
+  const statueShade = new THREE.MeshStandardMaterial({
+    color: 0xa6733d, roughness: 0.54, metalness: 0.06
+  });
+  const statueShoe = new THREE.MeshStandardMaterial({
+    color: 0xa87440, roughness: 0.45, metalness: 0.1
+  });
+
+  // 雕塑自身小方石底座
+  addBox(figure, 2.35, 0.14, 1.85, 0, 0.07, 0, matPlinthCap, true, true);
+
+  // 迈步双腿（右腿稳立、左腿微前迈出，比例挺拔修长，裤管厚实）
+  const sBall = (m, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => {
+    const o = mesh(figure, sphere, m, x, y, z);
+    o.scale.set(sx, sy, sz);
+    o.rotation.set(rx, ry, rz);
+    return o;
+  };
+  const sTube = (pts, radii, m, segs = 24, radSegs = 16) => {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
+    const geo = new THREE.TubeGeometry(curve, segs, 1, radSegs, false);
+    const posAttr = geo.attributes.position;
+    for (let i = 0; i <= segs; i++) {
+      const t = i / segs;
+      const c = curve.getPointAt(t);
+      const idx = t * (radii.length - 1);
+      const i0 = Math.floor(idx), i1 = Math.min(radii.length - 1, i0 + 1);
+      const r = radii[i0] + (radii[i1] - radii[i0]) * (idx - i0);
+      for (let j = 0; j <= radSegs; j++) {
+        const k = i * (radSegs + 1) + j;
+        const vx = posAttr.getX(k) - c.x, vy = posAttr.getY(k) - c.y, vz = posAttr.getZ(k) - c.z;
+        const pleat = 1 + 0.03 * Math.sin(j * 3 + i * 0.6);
+        posAttr.setXYZ(k, c.x + vx * r * pleat, c.y + vy * r * pleat, c.z + vz * r * pleat);
+      }
+    }
+    geo.computeVertexNormals();
+    const msh = new THREE.Mesh(geo, m);
+    msh.castShadow = msh.receiveShadow = true;
+    figure.add(msh);
+    return msh;
+  };
+
+  // 左腿（观众右侧 +X，微向前迈出） & 右腿（观众左侧 -X，稳立）
+  sTube([[0.42, 0.24, 0.12], [0.40, 1.45, 0.10], [0.34, 2.75, 0.02]], [0.30, 0.32, 0.37], statueMat, 14, 16);
+  sTube([[-0.38, 0.24, -0.05], [-0.36, 1.45, -0.03], [-0.32, 2.75, 0.0]], [0.30, 0.32, 0.37], statueMat, 14, 16);
+  sBall(statueShoe, 0.42, 0.20, 0.30, 0.24, 0.13, 0.48, 0, -0.06, 0);
+  sBall(statueShoe, -0.38, 0.20, 0.11, 0.24, 0.13, 0.46, 0, 0.06, 0);
+
+  // 挺拔军大衣/长风衣塑形（垂坠直筒不外翘成裙摆，肩部饱满宽阔，符合实景伟人比例）
+  const coatProfile = [
+    [0.0,  0.96], [0.90, 0.96], [1.02, 1.02], [0.98, 1.55],
+    [0.94, 2.20], [0.89, 2.85], [0.85, 3.35], [0.91, 3.82],
+    [1.00, 4.22], [1.04, 4.50], [0.94, 4.70], [0.42, 4.84], [0.0, 4.86]
+  ];
+  const coatGeo = new THREE.LatheGeometry(coatProfile.map((p) => new THREE.Vector2(...p)), 72);
+  const cp = coatGeo.attributes.position;
+  for (let i = 0; i < cp.count; i++) {
+    const vx = cp.getX(i), vy = cp.getY(i), vz = cp.getZ(i);
+    const a = Math.atan2(vx, vz);
+    const r = Math.hypot(vx, vz);
+    const lowerFactor = Math.max(0, 1 - (vy - 0.96) / 2.8);
+    let nz = vz * (0.62 + 0.05 * Math.sin((vy - 1.2) * 0.7));
+    let nx = vx;
+    // 自然克制的竖向大衣褶皱
+    const fold = (0.044 * Math.cos(10 * a) + 0.024 * Math.sin(16 * a + 0.4)) * lowerFactor;
+    // 前襟中线敞开暗槽
+    const frontOpen = Math.exp(-Math.pow(a / 0.22, 2)) * (0.16 * Math.max(0, 1 - (vy - 0.96) / 2.3) + 0.025);
+    const backFlare = Math.max(0, -Math.cos(a)) * 0.08 * lowerFactor;
+    if (r > 0.05) {
+      nx += Math.sin(a) * fold;
+      nz += Math.cos(a) * (fold - frontOpen) - backFlare;
+    }
+    const leanZ = Math.max(0, (vy - 1.6) * 0.024);
+    const hemWave = (vy < 1.08) ? 0.05 * Math.cos(6 * a) : 0;
+    cp.setXYZ(i, nx, vy + hemWave, nz + leanZ);
+  }
+  coatGeo.computeVertexNormals();
+  mesh(figure, coatGeo, statueMat, 0, 0, 0);
+
+  // 贴合胸口的扁平大衣前襟与平整梯形翻领（去掉原先像兔耳朵的圆球！）
+  for (const s of [-1, 1]) {
+    sTube([[s * 0.20, 1.15, 0.54], [s * 0.17, 2.55, 0.59], [s * 0.15, 3.95, 0.62]], [0.048, 0.048, 0.045], statueShade, 12, 8);
+    // 贴身斜向扁平大衣翻领（清晰露出胸前 V 形大衣领线层次）
+    const lapelBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.54, 0.07), statueShade);
+    lapelBox.position.set(s * 0.25, 4.30, 0.62);
+    lapelBox.rotation.set(-0.26, s * 0.16, s * 0.42);
+    lapelBox.castShadow = true;
+    figure.add(lapelBox);
+    // 双排扣（每侧 3 颗小巧精致圆扣）
+    for (let bi = 0; bi < 3; bi++) {
+      sBall(statueShade, s * 0.23, 3.96 - bi * 0.52, 0.65 - bi * 0.015, 0.046, 0.046, 0.032);
+    }
+  }
+  // 领口内衬中山装小立领与挺拔颈部
+  sTube([[0, 4.62, 0.08], [0, 5.06, 0.10]], [0.30, 0.24], statueMat, 8, 16);
+  sBall(statueShade, 0, 4.68, 0.34, 0.20, 0.10, 0.15);
+
+  // 庄重典雅的雕塑头部与发型（比例精炼、五官克制柔和、无突兀胡子/帽子感）
+  const headCenterY = 5.44, headCenterZ = 0.12;
+  // 整体光滑椭球头颅 + 自然向后延伸的后脑勺
+  sBall(statueMat, 0, headCenterY, headCenterZ, 0.33, 0.44, 0.36, -0.05, 0, 0);
+  // 柔和自然下巴（收进脸部线条内，绝不鼓成大球）
+  sBall(statueMat, 0, headCenterY - 0.17, headCenterZ + 0.09, 0.24, 0.20, 0.24, -0.04, 0, 0);
+  // 精致挺直鼻梁
+  sBall(statueMat, 0, headCenterY - 0.02, headCenterZ + 0.34, 0.055, 0.105, 0.075, -0.14, 0, 0);
+  // 克制柔和唇部线条
+  sBall(statueShade, 0, headCenterY - 0.15, headCenterZ + 0.31, 0.095, 0.024, 0.035);
+  for (const s of [-1, 1]) {
+    sBall(statueMat, s * 0.32, headCenterY - 0.02, headCenterZ - 0.02, 0.06, 0.115, 0.068); // 双耳
+    sBall(statueShade, s * 0.125, headCenterY + 0.08, headCenterZ + 0.31, 0.095, 0.028, 0.04, 0, 0, -s * 0.05); // 柔和眉弓
+  }
+  // 与肤色相近、自然向后梳理过渡的发型（不形成生硬帽檐线）
+  sBall(statueMat, 0, headCenterY + 0.20, headCenterZ - 0.06, 0.345, 0.28, 0.37, -0.18, 0, 0);
+  sBall(statueShade, 0, headCenterY + 0.08, headCenterZ - 0.24, 0.31, 0.26, 0.22);
+
+  // 左臂（观众右侧 +X，自然厚实下垂，微曲贴合大衣侧边）
+  sBall(statueMat, 0.86, 4.30, 0.05, 0.35, 0.34, 0.32);
+  sTube([[0.86, 4.30, 0.05], [1.10, 3.25, 0.12], [1.16, 2.32, 0.36]], [0.34, 0.28, 0.23], statueMat, 16, 16);
+  sBall(statueMat, 1.15, 2.12, 0.40, 0.14, 0.21, 0.14, 0.16, 0, -0.12);
+
+  // 右臂（观众左侧 -X，标志性挺拔高举挥手致意，比例修长有力）
+  sBall(statueMat, -0.86, 4.34, 0.06, 0.36, 0.35, 0.33);
+  sTube([[-0.84, 4.34, 0.06], [-1.36, 4.92, 0.24], [-1.76, 5.76, 0.50], [-1.90, 6.26, 0.62]],
+    [0.35, 0.30, 0.26, 0.22], statueMat, 20, 16);
+  sBall(statueShade, -1.90, 6.22, 0.62, 0.24, 0.11, 0.21, 0.2, 0, 0.22);
+  // 挥手右手（自然修长五指微合）
+  sBall(statueMat, -1.96, 6.46, 0.66, 0.16, 0.22, 0.09, 0.12, 0, 0.22);
+  for (let fi = 0; fi < 4; fi++) {
+    const fx = -2.09 + fi * 0.082;
+    sTube([[fx, 6.57, 0.67], [fx - 0.05 + fi * 0.02, 6.88 - 0.025 * Math.abs(fi - 1.2), 0.72]],
+      [0.046, 0.034], statueMat, 6, 8);
+  }
+  sTube([[-1.85, 6.40, 0.67], [-1.70, 6.60, 0.71]], [0.056, 0.038], statueMat, 6, 8);
+
+  // 6) 基座前对称地埋泛光灯具模型（收贴墨绿承台边缘，低矮不抢镜）
+  const floodHousing = new THREE.MeshStandardMaterial({ color: 0x363d42, roughness: 0.45, metalness: 0.7 });
+  const floodLens = new THREE.MeshStandardMaterial({ color: 0xfff0c8, emissive: 0xffd07a, emissiveIntensity: 0.25 });
+  for (const fx of [-2.8, 2.8]) {
+    addBox(monument, 0.38, 0.16, 0.28, fx, platTop + 0.08, 3.25, floodHousing, false, true);
+    const lens = addBox(monument, 0.30, 0.12, 0.05, fx, platTop + 0.12, 3.10, floodLens, false, false);
+    lens.rotation.x = -0.6;
+  }
+  window.t0ExtraHooks = window.t0ExtraHooks || { windowGlowMats: [], accentGlowMats: [] };
+  window.t0ExtraHooks.accentGlowMats.push(floodLens);
+
+  const flood = new THREE.PointLight(0xffdfae, 0, 14);
+  flood.position.set(-2, 6, 5); monument.add(flood); nightLights.push(flood);
 
   // =========================================================================
   // 6.2 毛主席像以北 → 同心圆环旱喷广场 → 图书馆前中轴衔接段（z = -84 .. -145m）
@@ -12180,7 +12422,7 @@ function updateThirdPerson(dt) {
 const VIEWS = {
   hero:     { pos: [0, 4.4, 46.5],      target: [0, 4.8, 0],        label: "正面全景" },
   axis:     { pos: [0, 14, -9],         target: [0, 4, -75],        label: "中轴广场" },
-  mao:      { pos: [3, 3.1, -53],       target: [0, 5.5, -75],      label: "毛主席像" },
+  mao:      { pos: [1.8, 3.0, -56.5],     target: [0, 6.2, -75],      label: "毛主席像" },
   ring:     { pos: [0, 8.5, -86],       target: [0, 10, -146],      label: "圆环广场" },
   lib:      { pos: [14, 14.5, -96],     target: [0, 14, -152],      label: "本部图书馆" },
   qinzheng: { pos: [84, 15, -20], target: [89, 9, -53], label: "勤政楼" },
