@@ -8988,25 +8988,69 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
 
   // =========================================================================
   // 3. 勤政楼 - 08_勤政楼.jpg, 01/h09, 01/h01, 01/h10
-  // - 纠偏：从毛主席像向东看 01/h09，画面中间露出的是窄山墙，建筑进深沿视线向东延伸，
-  //   与 2023 校图东西长一致。此前将 rotation.y 改为 Math.PI（南北向）混淆了正立面朝向与
-  //   长轴且压路，缺乏可靠依据，现已撤销，保留原 rotation.y = -Math.PI/2 以匹配原镜头与校图。
-  // - 08_勤政楼.jpg 确认主入口为 4 层中心开间、三跨玻璃门、二层石栏阳台及三块蓝底金边字牌；
-  // - 正立面具体朝向存疑待核；附楼暂缓叠建，避免压占道路、广场或与既有建筑相交。
+  // - 保持原 rotation.y = -Math.PI/2 与原位置 (89, 0, -53)（局部 +X 朝世界南 +Z）。
+  // - 依 08_勤政楼.jpg 深度精修主入口：二层雕花石栏阳台、雨棚底梁与三盏暖光筒灯、
+  //   三跨深色玻璃大门、入口两侧浅石护坡矮墙与嵌框铭板、三层/四层窗下暖黄凹框及空调外机。
+  // - 正立面具体朝向细节与附楼仍按原约定待核。
   // =========================================================================
   var qinzheng = envGroup.getObjectByName('勤政楼 · 1956');
   if (qinzheng) {
-    modified.push('勤政楼 · 1956（撤销无可靠依据的 rotation.y = Math.PI，保留原 -Math.PI/2 以匹配原镜头与 2023 校图；暂缓附楼叠建）');
-    notes.push('勤政楼：01/h09 从毛主席像向东看中间为窄山墙、进深沿视线东西延伸，与 2023 校图一致；已撤销旋转并保留原 -Math.PI/2，不需要改镜头。正立面具体朝向存疑待核；附楼仍暂缓叠建。');
+    if (typeof addBox === 'function') {
+      var qzStone = mkMat(0xa59f8f, 0.84, 0.04);
+      var qzStoneDark = mkMat(0x6e6a5f, 0.88, 0.04);
+      var qzBaluster = mkMat(0xcac3b0, 0.80, 0.03);
+      var qzPanel = mkMat(0xd4bd8a, 0.84, 0.02);
+      var qzLamp = new THREE.MeshStandardMaterial({
+        color: 0xfff0c8, emissive: 0xffcf78, emissiveIntensity: 0.45, roughness: 0.35
+      });
+      var qzAc = mkMat(0xd8dcd8, 0.62, 0.22);
+      // 局部 +X 朝外正立面，雨棚在 x = 14.97, 宽 z∈[-6.88, +6.88], 顶面 y = 4.38
+      // 1) 二层石栏阳台（实拍 08_勤政楼.jpg 6 根方柱 + 雕花护栏板）
+      addBox(qinzheng, 0.28, 0.16, 13.72, 17.16, 5.26, 0, qzBaluster, true, true);
+      [-6.72, -4.03, -1.34, 1.34, 4.03, 6.72].forEach(function (bz) {
+        addBox(qinzheng, 0.42, 0.96, 0.42, 17.16, 4.86, bz, qzStone, true, true);
+      });
+      for (var bi = 0; bi < 5; bi++) {
+        var bzc = -5.375 + bi * 2.688;
+        addBox(qinzheng, 0.18, 0.68, 2.25, 17.16, 4.78, bzc, qzBaluster, true, true);
+        addBox(qinzheng, 0.22, 0.40, 1.75, 17.16, 4.78, bzc, qzStone, false, true);
+      }
+      // 2) 雨棚底梁与三盏嵌入式暖光圆筒灯
+      for (var lz of [-4, 0, 4]) {
+        var dl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16), qzLamp);
+        dl.position.set(15.65, 3.79, lz);
+        qinzheng.add(dl);
+      }
+      [-6.0, -2.0, 2.0, 6.0].forEach(function (bz2) {
+        addBox(qinzheng, 4.5, 0.24, 0.34, 14.95, 3.72, bz2, qzStone, false, true);
+      });
+      // 3) 台阶两侧低矮石护墙 + 凹框灰色铭板装饰 + 不锈钢短扶手
+      for (var qs of [-1, 1]) {
+        addBox(qinzheng, 2.8, 0.96, 0.92, 16.05, 0.48, qs * 7.02, qzStone, true, true);
+        addBox(qinzheng, 2.0, 0.48, 0.12, 16.05, 0.48, qs * 7.50, qzStoneDark, false, true);
+        addBox(qinzheng, 1.15, 0.08, 0.08, 15.15, 1.12, qs * 7.02, mkMat(0xcfd4d8, 0.35, 0.72), false, false);
+        // 门厅两侧暗色菱格盲窗装饰
+        addBox(qinzheng, 0.22, 2.05, 1.45, 13.08, 2.25, qs * 7.45, qzStoneDark, false, true);
+        addBox(qinzheng, 0.26, 1.72, 1.12, 13.09, 2.25, qs * 7.45, mkMat(0x7c6f58, 0.76, 0.08), false, true);
+      }
+      // 4) 三层/四层窗下暖黄镶嵌凹框 + 两台四层白空调外机
+      for (var wy of [6.4, 10.45]) {
+        [-4, 0, 4].forEach(function (wz) {
+          addBox(qinzheng, 0.14, 0.76, 2.15, 13.12, wy, wz, qzPanel, false, true);
+        });
+      }
+      addBox(qinzheng, 0.34, 0.56, 0.85, 13.32, 9.35, -3.55, qzAc, true, true);
+      addBox(qinzheng, 0.34, 0.56, 0.85, 13.32, 9.35,  3.65, qzAc, true, true);
+    }
+    modified.push('勤政楼 · 1956（保留原 -Math.PI/2；依 08_勤政楼.jpg 精修二层雕花石栏阳台、雨棚底梁与三盏暖光筒灯、台阶石护墙、菱格盲窗、窗下暖黄凹框与空调外机）');
+    notes.push('勤政楼：01/h09 从毛主席像向东看中间为窄山墙、进深沿视线东西延伸，与 2023 校图一致；保留原 -Math.PI/2，不需要改镜头。正立面具体朝向存疑待核；附楼仍暂缓叠建。');
   }
 
   // =========================================================================
   // 4. 启智楼 - 10_启智楼.jpg, 01/h05, 01/h03, 01/h04
-  // - 纠偏：从毛主席像向西看 01/h05，画面中间露出的是窄山墙，建筑进深沿视线向西延伸，
-  //   与 2023 校图东西长一致。此前改为南北向（rotation.y = Math.PI / 2）并挪位、压缩后
-  //   压住博学路且与化学南楼包围盒相交，现已全部撤销，保留原 rotation.y = 0、原位置与原尺度。
-  // - 保留合理立面优化：地面实景 10_启智楼.jpg 证实墙体为浅米黄/暖米灰马赛克砖（非冷灰白），
-  //   首层基座为深灰褐石材，屋面补充深灰防水分区与楼梯间。正立面朝向存疑待核。
+  // - 保持原 rotation.y = 0、原位置与原尺度（避免压住博学路及与化学南楼相交）。
+  // - 依 10_启智楼.jpg 深度精修南入口：深灰麻点花岗岩二层门套、标志性拉杆悬吊半圆弧形银灰玻璃雨棚、
+  //   上部横贯蓝玻采光带、6 扇铝合金玻璃大门（带红字“入口”）、5 级宽石阶与两侧贴砖花池绿篱。
   // =========================================================================
   var qizhi = envGroup.getObjectByName('启智楼');
   if (qizhi) {
@@ -9031,17 +9075,88 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
       addBox(qizhi, 24, 0.14, 14, -14, 21.14, 0, qzRoofDark, false, true);
       addBox(qizhi, 22, 0.14, 14, 15, 21.14, 0, qzRoofDark, false, true);
       addBox(qizhi, 7.5, 2.2, 6.0, -18, 22.15, -1.5, qzBoxWall, true, true);
+
+      // 10_启智楼.jpg 标志性南入口（+Z，基础主体 halfD=9.0）
+      var qzGranite = mkMat(0x5d5e54, 0.82, 0.06);
+      var qzTileCream = mkMat(0xdcd4bc, 0.84, 0.02);
+      var qzSilver = mkMat(0xbcc5cb, 0.34, 0.58);
+      var qzBlueGlass = new THREE.MeshStandardMaterial({
+        color: 0x3b6e8c, roughness: 0.16, metalness: 0.42
+      });
+      var qzCanopyGlass = new THREE.MeshStandardMaterial({
+        color: 0x9cc8ce, transparent: true, opacity: 0.68, roughness: 0.18, metalness: 0.25
+      });
+      var qzStep = mkMat(0xcac3ae, 0.86, 0.02);
+      var qzHedge = mkMat(0x2f5a2c, 0.92, 0.0);
+      var qzBaseZ = 9.05;
+
+      // 二层深灰麻点花岗岩宽阔门套（中空门洞 + 两侧整面石墙）
+      addBox(qizhi, 24.4, 2.55, 1.45, 0, 6.32, qzBaseZ + 0.68, qzGranite, true, true);
+      addBox(qizhi, 4.4, 5.1, 1.45, -10.0, 2.55, qzBaseZ + 0.68, qzGranite, true, true);
+      addBox(qizhi, 4.4, 5.1, 1.45,  10.0, 2.55, qzBaseZ + 0.68, qzGranite, true, true);
+      // 门套上部横贯蓝玻采光带
+      addBox(qizhi, 15.6, 1.38, 0.16, 0, 5.75, qzBaseZ + 1.38, qzBlueGlass, false, true);
+      for (var qmx = -6.0; qmx <= 6.01; qmx += 3.0) {
+        addBox(qizhi, 0.08, 1.38, 0.20, qmx, 5.75, qzBaseZ + 1.40, qzSilver, false, false);
+      }
+      // 6 扇铝合金框玻璃大门 + 三组红色“入口”小牌
+      addBox(qizhi, 15.6, 3.25, 0.20, 0, 2.15, qzBaseZ + 0.72, mkMat(0x1f282c, 0.22, 0.35), false, true);
+      for (var qdx = -6.5; qdx <= 6.51; qdx += 2.6) {
+        addBox(qizhi, 0.10, 3.25, 0.24, qdx, 2.15, qzBaseZ + 0.80, qzSilver, false, false);
+      }
+      [-3.9, -1.3, 1.3].forEach(function (ex) {
+        addBox(qizhi, 0.85, 0.26, 0.08, ex, 2.86, qzBaseZ + 0.86, mkMat(0xb82e28, 0.55, 0.08), false, false);
+      });
+
+      // 标志性半圆弧形银灰金属框玻璃大雨棚（Flatten half-cylinder）
+      var qzRimGeo = new THREE.CylinderGeometry(9.2, 9.2, 0.58, 28, 1, false, -Math.PI * 0.5, Math.PI);
+      var qzRim = new THREE.Mesh(qzRimGeo, qzSilver);
+      qzRim.scale.set(1.0, 1.0, 0.36);
+      qzRim.position.set(0, 4.48, qzBaseZ + 1.25);
+      qzRim.castShadow = true;
+      qzRim.receiveShadow = true;
+      qizhi.add(qzRim);
+
+      var qzCapGeo = new THREE.CylinderGeometry(8.92, 8.92, 0.14, 28, 1, false, -Math.PI * 0.5, Math.PI);
+      var qzCap = new THREE.Mesh(qzCapGeo, qzCanopyGlass);
+      qzCap.scale.set(1.0, 1.0, 0.35);
+      qzCap.position.set(0, 4.62, qzBaseZ + 1.24);
+      qizhi.add(qzCap);
+
+      // 4 根斜拉不锈钢拉杆（锚固至上方花岗岩壁，均落在花岗岩门套范围内）
+      [-5.6, -2.0, 2.0, 5.6].forEach(function (rx) {
+        var rLen = 2.85;
+        var rod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, rLen, 8), qzSilver);
+        var rzEnd = qzBaseZ + 1.25 + Math.sqrt(Math.max(0.2, 8.8 * 8.8 - rx * rx)) * 0.34;
+        rod.position.set(rx, 5.68, (qzBaseZ + 1.38 + rzEnd) * 0.5);
+        rod.rotation.x = -Math.atan2(rzEnd - (qzBaseZ + 1.38), 2.25);
+        qizhi.add(rod);
+      });
+
+      // 5 级宽暖石台阶 + 两侧浅米黄瓷砖花池与深绿灌木绿篱
+      for (var qst = 0; qst < 5; qst++) {
+        var qsh = (5 - qst) * 0.14;
+        addBox(qizhi, 23.0, qsh, 0.42, 0, qsh * 0.5, qzBaseZ + 1.45 + qst * 0.42, qzStep, false, true);
+      }
+      for (var qhs of [-1, 1]) {
+        addBox(qizhi, 6.2, 1.05, 2.2, qhs * 14.8, 0.525, qzBaseZ + 2.1, qzTileCream, true, true);
+        addBox(qizhi, 5.8, 0.72, 1.8, qhs * 14.8, 1.28, qzBaseZ + 2.1, qzHedge, true, true);
+      }
+      // 左翼外墙白色空调外机阵列
+      [[-15.5, 9.2], [-18.5, 9.2], [-15.5, 13.0], [-18.5, 13.0], [-18.5, 16.5]].forEach(function (acPos) {
+        addBox(qizhi, 0.85, 0.62, 0.36, acPos[0], acPos[1], qzBaseZ + 0.12, mkMat(0xdcdcd6, 0.65, 0.2), true, true);
+      });
     }
-    modified.push('启智楼（撤销旋转、position.z 挪位与 scale.x 压缩，保留原 rotation.y = 0；依 10_启智楼.jpg 保留浅暖米黄砖色调与深灰褐基座；补屋面深灰防水分区与楼梯间）');
-    notes.push('启智楼：01/h05 从毛主席像向西看中间为窄山墙、进深沿视线东西延伸，与 2023 校图一致；已撤销旋转与挪位压缩以避免压住博学路及与化学南楼相交。正立面具体朝向存疑待核。');
+    modified.push('启智楼（保留原 rotation.y = 0；依 10_启智楼.jpg 精修深灰麻点花岗岩二层门套、4 根拉杆悬吊半圆弧形银灰玻璃雨棚、横贯蓝玻采光带、6 扇大门与两侧花池绿篱）');
+    notes.push('启智楼：01/h05 从毛主席像向西看中间为窄山墙、进深沿视线东西延伸，与 2023 校图一致；保留原朝向与尺度。正立面具体朝向存疑待核。');
   }
 
   // =========================================================================
   // 5. 文渊楼 - 13_文渊楼.jpg, 01/h01, 01/h02, 01/h09, 02/h32
-  // 纠错：
-  // - 航拍与地面实景均确认外墙为暖米黄/浅米白瓷砖（非砖红），封闭回字合院；
-  // - 13_文渊楼.jpg 证实南立面正中雨棚并非大红平顶板，而是三跨浅米黄弧形雨棚，
-  //   柱间镶暗红褐色石材贴面，中跨上方挂“文渊楼”小牌。
+  // 依 13_文渊楼.jpg 深度精修南入口：
+  // - 三跨真正弧形卷边（bullnose）浅米黄瓷砖大雨棚；
+  // - 下部通长深框落地玻璃幕墙门厅，以暗红褐色大理石立柱分隔；
+  // - 暗红低台阶台基、两侧修剪绿篱、中跨二层上方深棕金字“文渊楼”铭牌与空调外机。
   // =========================================================================
   var wenyuan = envGroup.getObjectByName('文渊楼');
   if (wenyuan) {
@@ -9053,55 +9168,219 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
       [0xd1c5b0, 0xc8c0b0]  // cap
     ]);
     if (typeof addBox === 'function') {
-      var wyCanopy = mkMat(0xdcd1b8, 0.8, 0.04);
-      var wyPierRed = mkMat(0x7d3a31, 0.65, 0.06);
-      var wyStep = mkMat(0xc4bcae, 0.85, 0.02);
+      var wyCanopy = mkMat(0xdfd4bb, 0.78, 0.04);
+      var wyPierRed = mkMat(0x75332b, 0.56, 0.12); // 暗红抛光大理石柱
+      var wyPlinthRed = mkMat(0x7a342c, 0.60, 0.10);
+      var wyGlass = new THREE.MeshStandardMaterial({
+        color: 0x354d58, roughness: 0.14, metalness: 0.42
+      });
+      var wyMullion = mkMat(0xd4d6d2, 0.42, 0.48);
+      var wyHedge = mkMat(0x2f5a2b, 0.92, 0.0);
       var wyRoofBox = mkMat(0xcfc4ac, 0.84, 0.02);
       var wyRoofCap = mkMat(0x7c7b74, 0.88, 0.04);
-      // 南立面 (+Z, halfD=22) 前阶 + 三跨浅米黄弧形雨棚 + 暗红石材门柱
-      addBox(wenyuan, 16.5, 0.36, 4.4, 0, 0.18, 22.8, wyStep, false, true);
+      // 连续低暗红石材台基（+Z, halfD=22）
+      addBox(wenyuan, 18.6, 0.28, 3.6, 0, 0.14, 22.8, wyPlinthRed, false, true);
+      // 3 跨真正弧形卷边浅米黄瓷砖大雨棚（13_文渊楼.jpg）
       for (var wc = -1; wc <= 1; wc++) {
-        addBox(wenyuan, 4.6, 0.56, 3.2, wc * 5.1, 4.05, 22.5, wyCanopy, true, true);
+        var cx = wc * 5.65;
+        addBox(wenyuan, 5.1, 0.48, 2.2, cx, 4.18, 23.05, wyCanopy, true, true);
+        var wyRoll = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.56, 0.56, 5.1, 16, 1, false, 0, Math.PI),
+          wyCanopy
+        );
+        wyRoll.rotation.z = Math.PI * 0.5;
+        wyRoll.position.set(cx, 4.18, 24.12);
+        wyRoll.castShadow = true;
+        wenyuan.add(wyRoll);
       }
-      for (var wp = -7.6; wp <= 7.6; wp += 5.067) {
-        addBox(wenyuan, 0.48, 3.7, 0.52, wp, 2.05, 22.15, wyPierRed, true, true);
+      // 通长深框落地玻璃幕墙门厅 + 细银铝竖梃
+      addBox(wenyuan, 16.4, 3.65, 0.18, 0, 2.08, 22.14, wyGlass, false, true);
+      for (var wmx = -7.8; wmx <= 7.81; wmx += 1.3) {
+        addBox(wenyuan, 0.06, 3.65, 0.22, wmx, 2.08, 22.16, wyMullion, false, false);
       }
+      addBox(wenyuan, 16.4, 0.07, 0.22, 0, 2.65, 22.16, wyMullion, false, false);
+      // 暗红褐色抛光大理石立柱
+      for (var wp of [-8.35, -2.82, 2.82, 8.35]) {
+        addBox(wenyuan, 0.58, 3.9, 0.62, wp, 2.15, 22.25, wyPierRed, true, true);
+      }
+      // 两侧修剪绿篱
+      for (var whs of [-1, 1]) {
+        addBox(wenyuan, 3.6, 0.92, 1.8, whs * 11.4, 0.46, 23.1, wyHedge, true, true);
+      }
+      // 中跨上方深棕金字“文渊楼”小牌
       var wyPlaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.6, 0.68),
+        new THREE.PlaneGeometry(2.6, 0.72),
         makePlaqueMat('文渊楼', '#4f3829', '#d2b47c', '#f3e1b4')
       );
-      wyPlaque.position.set(0, 5.1, 22.12);
+      wyPlaque.position.set(0, 5.45, 22.14);
       wenyuan.add(wyPlaque);
+      // 少量实拍空调外机
+      [[-6.2, 4.95], [6.2, 4.95], [-10.2, 10.6], [10.2, 10.6], [0.2, 4.95]].forEach(function (ap) {
+        addBox(wenyuan, 0.82, 0.58, 0.34, ap[0], ap[1], 22.18, mkMat(0xdcdad2, 0.65, 0.2), false, true);
+      });
       // 屋顶设备间/楼梯间（贴合回字楼顶面 y=19.24）
       addBox(wenyuan, 6.2, 2.1, 4.8, -18, 20.29, -15, wyRoofBox, true, true);
       addBox(wenyuan, 6.5, 0.18, 5.1, -18, 21.43, -15, wyRoofCap, false, true);
       addBox(wenyuan, 6.2, 2.1, 4.8, 18, 20.29, -15, wyRoofBox, true, true);
       addBox(wenyuan, 6.5, 0.18, 5.1, 18, 21.43, -15, wyRoofCap, false, true);
     }
-    modified.push('文渊楼（改色为浅暖米黄砖面；依 13_文渊楼.jpg 将南立面红色平板改为三跨浅米黄雨棚、暗红石材门柱与“文渊楼”铭牌；补屋顶楼梯间）');
+    modified.push('文渊楼（改色为浅暖米黄砖面；依 13_文渊楼.jpg 精修三跨弧形卷边浅米黄雨棚、通长落地玻璃幕墙门厅、暗红大理石柱、绿篱与“文渊楼”铭牌）');
   }
 
   // =========================================================================
-  // 6. 平原楼 / 马克思主义学院 - 01/h02, 01/h01, 02/h32, 02/h33
-  // 航拍现状为亮橘红坡屋顶 + 浅米黄外墙（原模型为青砖灰瓦，报告注明差异）。
+  // 6. 平原楼 / 马克思主义学院 - 15_马克思主义学院.jpg, 01/h02, 01/h01, 02/h32, 02/h33
+  // - 航拍 01/h02 确认屋顶为亮橘红四坡瓦顶，墙面为浅米黄/淡橄榄黄历史建筑色调；
+  // - 地面实景 15_马克思主义学院.jpg 清晰确认南入口为仿苏式二层庄重门廊：
+  //   中央阶梯式女儿墙嵌圆形学院徽记、浅灰绿平雨棚配金色立体字“马克思主义学院 / SCHOOL OF MARXISM”、
+  //   左右斜收浅灰绿门墩各挂 4 块叠排铭牌、三开间暗红木质双门配白色亮窗与铜牌、4 级台阶与修剪绿篱。
   // =========================================================================
   var pingyuan = envGroup.getObjectByName('平原楼');
   if (pingyuan) {
     pingyuan.traverse(function (obj) {
       if (!obj.isMesh || !obj.material) return;
-      if (obj.material.emissiveIntensity && obj.material.emissiveIntensity > 0.05 && obj.material.map) return;
+      // 隐藏旧版“平 原 楼”红底匾额，避免与实拍“马克思主义学院”门头冲突
+      if (obj.material.emissiveMap && obj.position && obj.position.z > 8.1 && obj.position.y > 5.0 && obj.position.y < 6.0) {
+        obj.visible = false;
+        return;
+      }
+      if (obj.material.emissiveMap) return;
       if (obj.material.color && hexDist(obj.material.color, 0x3b4248) < 0.08) {
         cloneMat(obj, 0xc85532, { roughness: 0.72, metalness: 0.06 });
-      } else if (obj.material.map && obj.material.color && hexDist(obj.material.color, 0xffffff) < 0.05) {
+      } else if (obj.material.map) {
+        // 原青砖贴图 (pyBrickMat) 直接替换为 15_马克思主义学院.jpg 的淡橄榄米黄墙色
         var nm = obj.material.clone();
         nm.map = null;
-        nm.color.setHex(0xdfd0b2);
-        nm.roughness = 0.85;
+        nm.color.setHex(0xd6d0ab);
+        nm.roughness = 0.87;
         nm.needsUpdate = true;
         obj.material = nm;
+      } else if (obj.material.color && hexDist(obj.material.color, 0xc9c2b2) < 0.06) {
+        cloneMat(obj, 0xc7c4ae, { roughness: 0.82 });
       }
     });
-    modified.push('平原楼（屋顶改为航拍现状橘红瓦顶；墙体改为浅米黄）');
+    if (typeof addBox === 'function') {
+      var mxOliveWall = mkMat(0xd2cca5, 0.86, 0.02);
+      var mxSpandrel  = mkMat(0xb9b08a, 0.90, 0.02);
+      var mxCanopy    = mkMat(0xbcc6be, 0.78, 0.06); // 浅灰绿水磨石雨棚与斜收门墩
+      var mxWoodRed   = mkMat(0x6e241b, 0.62, 0.08); // 暗红木质双门
+      var mxFrameW    = mkMat(0xe6e4dc, 0.70, 0.05);
+      var mxStep      = mkMat(0xbec0b8, 0.84, 0.03);
+      var mxHedge     = mkMat(0x3a5c32, 0.92, 0.0);
+      var mxDarkWin   = mkMat(0x222c30, 0.30, 0.25);
+
+      // 中央高出女儿墙山花及两侧壁柱 + 圆形学院徽记
+      addBox(pingyuan, 9.8, 1.35, 0.85, 0, 11.95, 7.85, mxOliveWall, true, true);
+      addBox(pingyuan, 10.4, 0.24, 1.05, 0, 12.68, 7.85, mxCanopy, false, true);
+      addBox(pingyuan, 0.95, 11.6, 0.55, -4.6, 5.8, 8.2, mxOliveWall, true, true);
+      addBox(pingyuan, 0.95, 11.6, 0.55,  4.6, 5.8, 8.2, mxOliveWall, true, true);
+      if (typeof makeCanvas === 'function') {
+        var crestPair = makeCanvas(256, 256);
+        var crC = crestPair[0], crG = crestPair[1];
+        crG.clearRect(0, 0, 256, 256);
+        crG.fillStyle = '#d4d8cf';
+        crG.beginPath(); crG.arc(128, 128, 118, 0, Math.PI * 2); crG.fill();
+        crG.strokeStyle = '#5c6b60'; crG.lineWidth = 10;
+        crG.beginPath(); crG.arc(128, 128, 104, 0, Math.PI * 2); crG.stroke();
+        crG.strokeStyle = '#5c6b60'; crG.lineWidth = 6;
+        crG.beginPath(); crG.arc(128, 128, 76, 0, Math.PI * 2); crG.stroke();
+        crG.fillStyle = '#5c6b60';
+        crG.beginPath(); crG.moveTo(82, 134); crG.lineTo(128, 102); crG.lineTo(174, 134); crG.closePath(); crG.fill();
+        crG.fillRect(88, 136, 80, 10);
+        var crestTex = new THREE.CanvasTexture(crC);
+        if (THREE.sRGBEncoding !== undefined) crestTex.encoding = THREE.sRGBEncoding;
+        var crestMesh = new THREE.Mesh(
+          new THREE.CircleGeometry(0.95, 24),
+          new THREE.MeshStandardMaterial({ map: crestTex, transparent: true, roughness: 0.55, metalness: 0.1 })
+        );
+        crestMesh.position.set(0, 10.65, 8.42);
+        pingyuan.add(crestMesh);
+      }
+
+      // 浅灰绿平雨棚 + 左右斜收门墩
+      addBox(pingyuan, 10.8, 0.92, 2.9, 0, 4.72, 8.55, mxCanopy, true, true);
+      addBox(pingyuan, 1.45, 4.4, 2.6, -4.55, 2.2, 8.45, mxCanopy, true, true);
+      addBox(pingyuan, 1.45, 4.4, 2.6,  4.55, 2.2, 8.45, mxCanopy, true, true);
+
+      // 金色立体感横排“马克思主义学院 / SCHOOL OF MARXISM”
+      if (typeof makeCanvas === 'function') {
+        var mxPair = makeCanvas(1024, 192);
+        var mxC = mxPair[0], mxG = mxPair[1];
+        mxG.clearRect(0, 0, 1024, 192);
+        mxG.fillStyle = 'rgba(40,32,12,0.42)';
+        mxG.font = 'bold 88px "STKaiti","KaiTi","PingFang SC",serif';
+        mxG.textAlign = 'center'; mxG.textBaseline = 'middle';
+        mxG.fillText('马克思主义学院', 515, 76);
+        mxG.fillStyle = '#c59e40';
+        mxG.fillText('马克思主义学院', 512, 72);
+        mxG.fillStyle = 'rgba(40,32,12,0.38)';
+        mxG.font = 'bold 34px Arial, sans-serif';
+        mxG.fillText('SCHOOL OF MARXISM', 514, 148);
+        mxG.fillStyle = '#b48d38';
+        mxG.fillText('SCHOOL OF MARXISM', 512, 145);
+        var mxTex = new THREE.CanvasTexture(mxC);
+        if (THREE.sRGBEncoding !== undefined) mxTex.encoding = THREE.sRGBEncoding;
+        var mxSign = new THREE.Mesh(
+          new THREE.PlaneGeometry(8.6, 1.42),
+          new THREE.MeshStandardMaterial({ map: mxTex, transparent: true, roughness: 0.35, metalness: 0.5 })
+        );
+        mxSign.position.set(0, 4.78, 10.04);
+        pingyuan.add(mxSign);
+
+        // 左右门墩各 4 块叠排院牌
+        function makeStackPlaques(colors) {
+          var pp = makeCanvas(256, 512);
+          var pc = pp[0], pg = pp[1];
+          pg.clearRect(0, 0, 256, 512);
+          for (var pi = 0; pi < 4; pi++) {
+            var py = 24 + pi * 120;
+            pg.fillStyle = colors[pi][0];
+            pg.fillRect(16, py, 224, 96);
+            pg.strokeStyle = colors[pi][1];
+            pg.lineWidth = 6;
+            pg.strokeRect(20, py + 4, 216, 88);
+            pg.fillStyle = colors[pi][2];
+            pg.fillRect(46, py + 34, 164, 10);
+            pg.fillRect(62, py + 56, 132, 8);
+          }
+          var pt = new THREE.CanvasTexture(pc);
+          if (THREE.sRGBEncoding !== undefined) pt.encoding = THREE.sRGBEncoding;
+          return new THREE.MeshStandardMaterial({ map: pt, transparent: true, roughness: 0.38, metalness: 0.35 });
+        }
+        var lPlq = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 2.38), makeStackPlaques([
+          ['#cfc8b4', '#8f7d52', '#4a4332'],
+          ['#d6ccb8', '#a08448', '#8a2b22'],
+          ['#e2e2da', '#8e9088', '#b8322a'],
+          ['#aeb8a6', '#727e6b', '#8d2a24']
+        ]));
+        lPlq.position.set(-4.55, 2.15, 9.78);
+        pingyuan.add(lPlq);
+        var rPlq = new THREE.Mesh(new THREE.PlaneGeometry(1.18, 2.38), makeStackPlaques([
+          ['#506948', '#a4b292', '#e8d482'],
+          ['#48663e', '#92aa7e', '#f0cf6a'],
+          ['#6e5642', '#bfa272', '#f2e0a8'],
+          ['#5f7f52', '#a8bc96', '#d84530']
+        ]));
+        rPlq.position.set(4.55, 2.15, 9.78);
+        pingyuan.add(rPlq);
+      }
+
+      // 三开间暗红木质双门 + 白色亮窗 + 中间铜牌
+      addBox(pingyuan, 6.8, 3.25, 0.22, 0, 2.32, 8.32, mxWoodRed, true, true);
+      addBox(pingyuan, 6.9, 0.62, 0.26, 0, 3.55, 8.35, mxFrameW, false, true);
+      addBox(pingyuan, 2.0, 2.25, 0.28, 0, 1.85, 8.34, mxDarkWin, false, true);
+      addBox(pingyuan, 1.35, 0.48, 0.08, 0, 3.98, 8.44, mkMat(0x9a7542, 0.35, 0.6), false, true);
+
+      // 4 级宽石阶 + 两侧低墩与修剪绿篱
+      for (var ms = 0; ms < 4; ms++) {
+        var msh = (4 - ms) * 0.17;
+        addBox(pingyuan, 7.6, msh, 0.36, 0, msh * 0.5, 8.65 + ms * 0.36, mxStep, false, true);
+      }
+      addBox(pingyuan, 1.65, 0.68, 1.45, -4.55, 0.34, 9.45, mxStep, false, true);
+      addBox(pingyuan, 1.65, 0.68, 1.45,  4.55, 0.34, 9.45, mxStep, false, true);
+      addBox(pingyuan, 10.5, 0.52, 1.6, -11.5, 0.26, 8.2, mxHedge, true, true);
+      addBox(pingyuan, 10.5, 0.52, 1.6,  11.5, 0.26, 8.2, mxHedge, true, true);
+    }
+    modified.push('平原楼 / 马克思主义学院（屋顶保持橘红瓦顶；依 15_马克思主义学院.jpg 精修南立面：淡橄榄米黄墙、圆形徽记女儿墙、浅灰绿雨棚配金字、斜收门墩各 4 块铭牌、三开间暗红木门与绿篱）');
   }
 
   // =========================================================================
@@ -9159,8 +9438,8 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
 
   // =========================================================================
   // 9. 学报编辑部 - 11_学报编辑部.jpg, 01/h04, 01/h05
-  // 地面实景 11_学报编辑部.jpg 证实为浅暖米黄砖墙配灰石壁柱、平顶门廊与深褐双门，
-  // 门侧挂绿底竖排“河南师范大学 学报编辑部”牌匾。
+  // 地面实景 11_学报编辑部.jpg 证实为浅暖米黄砖墙配灰石壁柱、平顶门廊、
+  // 5 级宽石阶、双深褐木门夹中央铁花栅窗，门侧挂绿底竖排“河南师范大学 学报编辑部”牌匾。
   // =========================================================================
   var journal = envGroup.getObjectByName('学报编辑部');
   if (journal) {
@@ -9170,7 +9449,73 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
       [0x8e6346, 0xbab19b],
       [0x606569, 0x9fa3a6]
     ]);
-    modified.push('学报编辑部（依 11_学报编辑部.jpg 由棕褐修正为浅暖米黄，屋面浅灰；总层数与背面细节待核）');
+    // 隐藏原 westBlock 水平蓝色门牌及背板，避免被实拍平顶雨棚裁切遮挡
+    journal.traverse(function (obj) {
+      if (obj.isMesh && !obj.isInstancedMesh && obj.position && obj.position.y > 3.5 && obj.position.y < 5.5 && obj.position.z > 9.5) {
+        obj.visible = false;
+      }
+    });
+    if (typeof addBox === 'function') {
+      var jz = 10.5; // d=21 -> halfD=10.5
+      var jCanopy = mkMat(0xd4cfbe, 0.82, 0.04);
+      var jPil    = mkMat(0xd6ccaf, 0.84, 0.02);
+      var jDoor   = mkMat(0x523124, 0.60, 0.06);
+      var jWin    = mkMat(0x28363c, 0.28, 0.30);
+      var jStep   = mkMat(0xcac6ba, 0.86, 0.02);
+      var jAc     = mkMat(0xd8dad6, 0.62, 0.22);
+      // 5 级宽石阶
+      for (var js = 0; js < 5; js++) {
+        var jsh = (5 - js) * 0.14;
+        addBox(journal, 11.4, jsh, 0.40, 0, jsh * 0.5, jz + 0.3 + js * 0.40, jStep, false, true);
+      }
+      // 平顶混凝土雨棚 + 两侧米黄砖壁柱
+      addBox(journal, 7.6, 0.28, 2.5, 0, 3.65, jz + 1.25, jCanopy, true, true);
+      for (var jp of [-3.5, -1.25, 1.25, 3.5]) {
+        addBox(journal, 0.48, 3.0, 0.55, jp, 2.15, jz + 0.28, jPil, true, true);
+      }
+      // 双深褐木门夹中央铁花窗
+      addBox(journal, 1.65, 2.65, 0.14, -2.35, 2.02, jz + 0.10, jDoor, false, true);
+      addBox(journal, 1.65, 2.65, 0.14,  2.35, 2.02, jz + 0.10, jDoor, false, true);
+      addBox(journal, 1.85, 2.15, 0.14, 0, 2.25, jz + 0.10, jWin, false, true);
+      // 中央铁花竖棂装饰
+      for (var jg = -0.6; jg <= 0.61; jg += 0.3) {
+        addBox(journal, 0.05, 2.1, 0.06, jg, 2.25, jz + 0.18, mkMat(0x2d3234, 0.45, 0.5), false, false);
+      }
+      // 绿底竖排“河南师范大学 学报编辑部”牌匾
+      if (typeof makeCanvas === 'function') {
+        var jpPair = makeCanvas(128, 512);
+        var jpC = jpPair[0], jpG = jpPair[1];
+        jpG.fillStyle = '#5e8249';
+        jpG.fillRect(0, 0, 128, 512);
+        jpG.strokeStyle = '#314228';
+        jpG.lineWidth = 4;
+        jpG.strokeRect(4, 4, 120, 504);
+        jpG.fillStyle = '#1b1e16';
+        jpG.textAlign = 'center';
+        jpG.textBaseline = 'middle';
+        jpG.font = 'bold 26px "STKaiti","KaiTi",serif';
+        ['河','南','师','范','大','学'].forEach(function (ch, idx) {
+          jpG.fillText(ch, 64, 38 + idx * 30);
+        });
+        jpG.font = 'bold 46px "STKaiti","KaiTi",serif';
+        ['学','报','编','辑','部'].forEach(function (ch, idx) {
+          jpG.fillText(ch, 64, 240 + idx * 54);
+        });
+        var jpTex = new THREE.CanvasTexture(jpC);
+        if (THREE.sRGBEncoding !== undefined) jpTex.encoding = THREE.sRGBEncoding;
+        var jpMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.46, 1.92),
+          new THREE.MeshStandardMaterial({ map: jpTex, roughness: 0.48, metalness: 0.06 })
+        );
+        jpMesh.position.set(-1.25, 2.22, jz + 0.58);
+        journal.add(jpMesh);
+      }
+      // 1F 外机空调盒
+      addBox(journal, 0.95, 0.65, 0.36, -5.0, 1.15, jz + 0.25, jAc, true, true);
+      addBox(journal, 0.95, 0.65, 0.36,  4.8, 1.05, jz + 0.25, jAc, true, true);
+      addBox(journal, 1.05, 1.25, 0.38,  8.1, 1.35, jz + 0.26, jAc, true, true);
+    }
+    modified.push('学报编辑部（依 11_学报编辑部.jpg 修正浅暖米黄砖面，并补建 5 级宽石阶、平顶雨棚、双深褐木门夹铁花窗与绿底竖排“河南师范大学 学报编辑部”牌匾）');
   }
 
   // =========================================================================
@@ -9203,23 +9548,81 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
     }
     if (typeof addBox === 'function') {
       var tjbRoofY = tjbRebuilt ? 27.22 : 20.0; // school 7 层: 0.9 + 7*3.7 + 0.42 = 27.22
-      var tjbCanopySilver = mkMat(0x9ea8ae, 0.38, 0.45);
-      var tjbStoneCol = mkMat(0xcac5bc, 0.8, 0.04);
-      var tjbMottoRed = mkMat(0xc63228, 0.5, 0.12);
+      // 南立面 (+Z, halfD=10)：依 12_田家炳教育书院.jpg 精修圆弧卷边银灰金属大雨棚、
+      // 顶部红色立体标语“教师是太阳底下最光辉的职业”、深枣红金字匾额、4 根灰石方柱、5 级宽石阶与绿篱
+      var tjbCanopySilver = mkMat(0xaeb8be, 0.34, 0.54);
+      var tjbStoneCol = mkMat(0xcac5bc, 0.78, 0.05);
       var tjbWall = mkMat(0xe4cfca, 0.84, 0.02);
       var tjbRoof = mkMat(0x707478, 0.88, 0.04);
-      // 南立面 (+Z, halfD=10)：银灰金属弧形雨棚 + 浅灰石柱 + 顶部红色立体标语带 + 深红金字匾额
-      addBox(tjb, 18.0, 0.95, 3.8, 0, 6.2, 11.7, tjbCanopySilver, true, true);
-      addBox(tjb, 15.6, 0.62, 0.28, 0, 6.95, 13.15, tjbMottoRed, false, true);
-      for (var tc = -7.2; tc <= 7.2; tc += 4.8) {
-        addBox(tjb, 0.68, 5.75, 0.68, tc, 2.88, 12.6, tjbStoneCol, true, true);
+      var tjbGlass = new THREE.MeshStandardMaterial({ color: 0x2b3c46, roughness: 0.16, metalness: 0.42 });
+      var tjbStep = mkMat(0xcac3b2, 0.86, 0.02);
+      var tjbHedge = mkMat(0x2f5a2c, 0.92, 0.0);
+
+      // 主体雨棚板 + 光滑前卷圆弧银灰金属桶缘
+      addBox(tjb, 21.0, 1.38, 3.2, 0, 6.45, 11.6, tjbCanopySilver, true, true);
+      var tjbRoll = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.72, 0.72, 21.0, 18, 1, false, 0, Math.PI),
+        tjbCanopySilver
+      );
+      tjbRoll.rotation.z = Math.PI * 0.5;
+      tjbRoll.position.set(0, 6.45, 13.18);
+      tjbRoll.castShadow = true;
+      tjb.add(tjbRoll);
+
+      // 雨棚顶部鲜红立体标语“教师是太阳底下最光辉的职业”
+      if (typeof makeCanvas === 'function') {
+        var mtPair = makeCanvas(1024, 128);
+        var mtC = mtPair[0], mtG = mtPair[1];
+        mtG.clearRect(0, 0, 1024, 128);
+        mtG.font = 'bold 64px "STKaiti","KaiTi","PingFang SC",serif';
+        mtG.textAlign = 'center';
+        mtG.textBaseline = 'middle';
+        mtG.fillStyle = 'rgba(60,10,10,0.45)';
+        mtG.fillText('教师是太阳底下最光辉的职业', 515, 70);
+        mtG.fillStyle = '#cf2a24';
+        mtG.fillText('教师是太阳底下最光辉的职业', 512, 66);
+        var mtTex = new THREE.CanvasTexture(mtC);
+        if (THREE.sRGBEncoding !== undefined) mtTex.encoding = THREE.sRGBEncoding;
+        var mtMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(18.0, 2.0),
+          new THREE.MeshStandardMaterial({ map: mtTex, transparent: true, roughness: 0.42, metalness: 0.12 })
+        );
+        mtMesh.position.set(0, 7.84, 13.38);
+        tjb.add(mtMesh);
       }
+
+      // 4 根浅灰花岗岩方柱 + 二层连贯带格窗 + 内凹 5 跨玻璃门厅
+      [-9.4, -5.0, 5.0, 9.4].forEach(function (tc) {
+        addBox(tjb, 0.72, 5.75, 0.72, tc, 2.88, 12.6, tjbStoneCol, true, true);
+      });
+      addBox(tjb, 18.8, 0.42, 2.6, 0, 3.65, 11.4, tjbStoneCol, true, true);
+      addBox(tjb, 18.4, 1.55, 0.14, 0, 4.92, 10.22, tjbGlass, false, true);
+      addBox(tjb, 18.4, 3.15, 0.14, 0, 1.95, 10.22, tjbGlass, false, true);
+      for (var tmx = -7.2; tmx <= 7.21; tmx += 2.4) {
+        addBox(tjb, 0.08, 3.15, 0.18, tmx, 1.95, 10.26, mkMat(0xcdd2d6, 0.4, 0.5), false, false);
+      }
+      // 门厅两侧黑金铭牌叠排
+      [-4.2, 4.2].forEach(function (px) {
+        addBox(tjb, 0.65, 1.75, 0.08, px, 2.15, 10.35, mkMat(0x202224, 0.45, 0.35), false, true);
+      });
+      // 深枣红底金字“田家炳教育书院”大匾额
+      addBox(tjb, 9.4, 1.62, 0.18, 0, 4.92, 12.78, mkMat(0x5c1f1b, 0.45, 0.14), true, true);
       var tjbPlaque = new THREE.Mesh(
-        new THREE.PlaneGeometry(8.2, 1.35),
+        new THREE.PlaneGeometry(9.2, 1.52),
         makePlaqueMat('田家炳教育书院', '#6b2622', '#d7b46a', '#f5d98a')
       );
-      tjbPlaque.position.set(0, 4.95, 12.98);
+      tjbPlaque.position.set(0, 4.92, 12.89);
       tjb.add(tjbPlaque);
+
+      // 5 级宽暖石台阶 + 两侧修剪绿篱
+      for (var tst = 0; tst < 5; tst++) {
+        var tsh = (5 - tst) * 0.14;
+        addBox(tjb, 22.8, tsh, 0.40, 0, tsh * 0.5, 12.7 + tst * 0.40, tjbStep, false, true);
+      }
+      for (var ths of [-1, 1]) {
+        addBox(tjb, 5.2, 0.78, 1.8, ths * 14.0, 0.39, 12.8, tjbHedge, true, true);
+      }
+
       // 屋顶设备间
       addBox(tjb, 8.6, 2.2, 6.4, -18, tjbRoofY + 1.1, -1.5, tjbWall, true, true);
       addBox(tjb, 9.0, 0.22, 6.8, -18, tjbRoofY + 2.31, -1.5, tjbRoof, false, true);
@@ -9257,6 +9660,23 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
   if (printing && typeof addBox === 'function') {
     printing.children.forEach(function (ch) { ch.visible = false; });
     var prWall = mkMat(0xdedcd3, 0.86, 0.02);
+    if (typeof makeCanvas === 'function') {
+      var pb = makeCanvas(256, 256);
+      var pbc = pb[0], pbg = pb[1];
+      pbg.fillStyle = '#e0dfd6'; pbg.fillRect(0, 0, 256, 256);
+      pbg.strokeStyle = 'rgba(110,108,96,0.22)'; pbg.lineWidth = 1.5;
+      for (var pby = 0; pby < 256; pby += 16) {
+        pbg.beginPath(); pbg.moveTo(0, pby); pbg.lineTo(256, pby); pbg.stroke();
+        var off = (pby / 16) % 2 === 0 ? 0 : 16;
+        for (var pbx = off; pbx < 256; pbx += 32) {
+          pbg.beginPath(); pbg.moveTo(pbx, pby); pbg.lineTo(pbx, pby + 16); pbg.stroke();
+        }
+      }
+      var pbTex = new THREE.CanvasTexture(pbc);
+      pbTex.wrapS = pbTex.wrapT = THREE.RepeatWrapping; pbTex.repeat.set(4, 2);
+      if (THREE.sRGBEncoding !== undefined) pbTex.encoding = THREE.sRGBEncoding;
+      prWall = new THREE.MeshStandardMaterial({ map: pbTex, roughness: 0.86, metalness: 0.02 });
+    }
     var prBase = mkMat(0x6d7276, 0.85, 0.04);
     var prRoof = mkMat(0x88939c, 0.80, 0.08);
     var prRed  = mkMat(0xb6272e, 0.52, 0.12);
@@ -9340,7 +9760,7 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
       addBox(printing, 0.05, 0.05, 1.35, prx, 3.92, prD * 0.5 + 0.58, prSteel, false, false);
     }
 
-    // 左右暗红倾斜遮阳篷 + 1F/2F 窗阵
+    // 左右暗红倾斜遮阳篷 + 1F/2F 窗阵 + 1F 窗铁栅 + 门口双灭火器 + 左侧自助打印终端 + 右侧双风扇空调外机
     for (var side of [-1, 1]) {
       var awn = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 1.25), prAwning);
       awn.position.set(side * 6.8, 3.18, prD * 0.5 + 0.56);
@@ -9348,10 +9768,20 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
       awn.castShadow = true;
       printing.add(awn);
       addBox(printing, 2.8, 1.65, 0.08, side * 6.8, 2.05, prD * 0.5 + 0.04, prGlass, false, true);
+      for (var pbg2 = -0.8; pbg2 <= 0.81; pbg2 += 0.4) {
+        addBox(printing, 0.04, 1.6, 0.04, side * 6.8 + pbg2, 2.05, prD * 0.5 + 0.10, prSteel, false, false);
+      }
       addBox(printing, 2.8, 1.65, 0.08, side * 6.8, 5.75, prD * 0.5 + 0.04, prGlass, false, true);
       // 背面窗排
       addBox(printing, 2.8, 1.65, 0.08, side * 6.8, 5.75, -prD * 0.5 - 0.04, prGlass, false, true);
+      // 门口成对红色灭火器（28_印务中心.jpg）
+      addBox(printing, 0.16, 0.56, 0.16, side * 2.15, 0.84, prD * 0.5 + 0.26, prRed, false, false);
+      addBox(printing, 0.16, 0.56, 0.16, side * 2.40, 0.84, prD * 0.5 + 0.26, prRed, false, false);
     }
+    // 左侧自助打印机 + 右侧双风扇空调外机
+    addBox(printing, 0.92, 1.85, 0.65, -9.8, 0.92, prD * 0.5 + 0.42, prRed, true, true);
+    addBox(printing, 0.72, 0.85, 0.06, -9.8, 1.18, prD * 0.5 + 0.76, prGlass, false, false);
+    addBox(printing, 1.05, 1.45, 0.42, 9.6, 1.05, prD * 0.5 + 0.28, mkMat(0xdfded6, 0.65, 0.22), true, true);
     addBox(printing, 3.2, 1.65, 0.08, 0, 5.75, prD * 0.5 + 0.04, prGlass, false, true);
 
     modified.push('印务中心（依 28_印务中心.jpg 重建为真实 2 层浅米灰白砖墙、大红顶冠招牌、暗红遮阳篷、玻璃小雨棚与 4 级台阶）');
@@ -9359,25 +9789,90 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
 
   // =========================================================================
   // 13. 新五五四教室楼 - 14_新五五四教室楼.jpg, 01/h07, 01/h01, 01/h09
-  // 纠错：14_新五五四教室楼.jpg 清晰显示白砖外墙上确有鲜明的天蓝色/湖蓝色水平条带
-  // 与蓝色水平雨棚，先前将 sky 降饱和为银灰蓝属于过度校正；改为柔和但清晰的蓝色。
+  // 依 14_新五五四教室楼.jpg 深度精修：
+  // - 保持鲜明湖蓝水平腰带与蓝色厚雨棚（克隆材质不污染共享 sky）；
+  // - 补建入口两侧通高不锈钢银色大圆柱、翠绿反光中央幕墙、3 组带红牌“入口”大门、
+  //   两翼标志性“圆环 + X 交叉格”方窗与带蓝饰边白砖花池绿篱。
   // =========================================================================
   var b554 = envGroup.getObjectByName('新五五四教室楼');
   if (b554) {
     b554.traverse(function (obj) {
       if (!obj.isInstancedMesh || !obj.material || !obj.material.color) return;
       if (hexDist(obj.material.color, 0x489ed7) < 0.12) {
-        cloneMat(obj, 0x4f8fc4, { roughness: 0.48, metalness: 0.12 });
+        cloneMat(obj, 0x4f92c8, { roughness: 0.48, metalness: 0.12 });
+      } else if (hexDist(obj.material.color, 0x217e59) < 0.12 || hexDist(obj.material.color, 0x43838b) < 0.12) {
+        cloneMat(obj, 0x238260, { roughness: 0.18, metalness: 0.44 });
       }
     });
     if (typeof addBox === 'function') {
       var r554Wall = mkMat(0xe5e8ea, 0.84, 0.02);
       var r554Dark = mkMat(0x525d66, 0.65, 0.25);
+      var r554Blue = mkMat(0x4f92c8, 0.48, 0.12);
+      var r554Steel = mkMat(0xcad2d8, 0.22, 0.78);
+      var r554Emerald = new THREE.MeshStandardMaterial({
+        color: 0x22845e, roughness: 0.15, metalness: 0.48
+      });
+      var r554Hedge = mkMat(0x2d5a2b, 0.92, 0.0);
+
+      // 屋顶女儿墙与天窗带
       addBox(b554, 48, 0.65, 1.0, 0, 20.32, -12.0, r554Wall, false, true);
       addBox(b554, 48, 0.65, 1.0, 0, 20.32, 12.0, r554Wall, false, true);
       addBox(b554, 34, 0.36, 9.0, 0, 20.18, 0, r554Dark, false, true);
+
+      // 入口两侧通高不锈钢银色大圆柱（撑起蓝色大雨棚）
+      [-7.2, 7.2].forEach(function (sx) {
+        var col = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 18.8, 20), r554Steel);
+        col.position.set(sx, 9.4, 14.3);
+        col.castShadow = true;
+        b554.add(col);
+      });
+      // 中央翠绿反光幕墙强化与细银竖梃
+      addBox(b554, 14.2, 14.8, 0.18, 0, 11.4, 13.30, r554Emerald, false, true);
+      for (var mx = -5.6; mx <= 5.61; mx += 2.8) {
+        addBox(b554, 0.08, 14.8, 0.22, mx, 11.4, 13.32, r554Steel, false, false);
+      }
+      // 蓝色厚实挑出大雨棚 + 底部三组金框玻璃门“入口”红牌
+      addBox(b554, 21.0, 1.48, 5.2, 0, 4.48, 15.65, r554Blue, true, true);
+      [-3.2, 0, 3.2].forEach(function (ex) {
+        addBox(b554, 0.92, 0.28, 0.08, ex, 3.28, 13.36, mkMat(0xb82c26, 0.52, 0.1), false, false);
+      });
+
+      // 两翼标志性“圆环 + X 交叉格”方窗（14_新五五四教室楼.jpg，精准对齐原窗列 y=6,10,14 与 x=±15.2，无错位）
+      if (typeof makeCanvas === 'function') {
+        var xPair = makeCanvas(256, 256);
+        var xC = xPair[0], xG = xPair[1];
+        xG.fillStyle = '#338462';
+        xG.fillRect(0, 0, 256, 256);
+        xG.strokeStyle = '#3a4a42';
+        xG.lineWidth = 22;
+        xG.strokeRect(11, 11, 234, 234);
+        xG.strokeStyle = '#b4c2ba';
+        xG.lineWidth = 10;
+        xG.beginPath(); xG.arc(128, 128, 86, 0, Math.PI * 2); xG.stroke();
+        xG.beginPath();
+        xG.moveTo(24, 24); xG.lineTo(232, 232);
+        xG.moveTo(232, 24); xG.lineTo(24, 232);
+        xG.stroke();
+        var xTex = new THREE.CanvasTexture(xC);
+        if (THREE.sRGBEncoding !== undefined) xTex.encoding = THREE.sRGBEncoding;
+        var xMat = new THREE.MeshStandardMaterial({ map: xTex, roughness: 0.24, metalness: 0.36 });
+        [-15.2, 15.2].forEach(function (wx) {
+          [6.0, 10.0, 14.0].forEach(function (wy) {
+            var xm = new THREE.Mesh(new THREE.PlaneGeometry(2.18, 2.18), xMat);
+            xm.position.set(wx, wy, 13.26);
+            b554.add(xm);
+          });
+        });
+      }
+
+      // 两侧白砖低花池（配蓝色腰线）与修剪绿篱
+      for (var bs of [-1, 1]) {
+        addBox(b554, 7.6, 0.92, 2.2, bs * 14.8, 0.46, 14.4, r554Wall, true, true);
+        addBox(b554, 7.7, 0.32, 2.26, bs * 14.8, 0.86, 14.4, r554Blue, false, true);
+        addBox(b554, 7.1, 0.65, 1.75, bs * 14.8, 1.25, 14.4, r554Hedge, true, true);
+      }
     }
-    modified.push('新五五四教室楼（依 14_新五五四教室楼.jpg 恢复清晰蓝色水平腰带，克隆材质不污染共享 sky；补屋顶女儿墙与天窗带）');
+    modified.push('新五五四教室楼（依 14_新五五四教室楼.jpg 恢复鲜明湖蓝腰带，补建通高不锈钢大圆柱、翠绿幕墙、蓝厚雨棚、圆环X格方窗与蓝饰边花池绿篱）');
   }
 
   // =========================================================================
@@ -9417,11 +9912,11 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
     var hDarkDoor = mkMat(0x1f2830, 0.35, 0.5);
     var hStep = mkMat(0xb6bcc2, 0.85, 0.04);
     var hLobbyZ = 20.6;
-    addBox(hall, 11.4, 8.2, 5.2, 0, 4.6, hLobbyZ, hBlueGlass, true, true);
-    // 门厅银灰玻璃幕墙竖梃与压边
-    addBox(hall, 11.6, 0.18, 5.4, 0, 8.75, hLobbyZ, hallRib, false, true);
+    addBox(hall, 11.4, 9.6, 5.2, 0, 5.3, hLobbyZ, hBlueGlass, true, true);
+    // 门厅银灰玻璃幕墙竖梃与压边（整体抬高避开既有白色弧形雨棚腰带）
+    addBox(hall, 11.6, 0.18, 5.4, 0, 10.15, hLobbyZ, hallRib, false, true);
     for (var mx = -5.7; mx <= 5.71; mx += 2.85) {
-      addBox(hall, 0.09, 8.2, 0.1, mx, 4.6, hLobbyZ + 2.62, hallRib, false, false);
+      addBox(hall, 0.09, 9.6, 0.1, mx, 5.3, hLobbyZ + 2.62, hallRib, false, false);
     }
     // 内凹深灰玻璃双开大门 + 5 级宽石阶
     addBox(hall, 4.6, 3.8, 0.16, 0, 2.4, hLobbyZ + 2.62, hDarkDoor, false, true);
@@ -9429,23 +9924,33 @@ function westAudit_south(THREE, envGroup, westBlock, addBox, makeCanvas) {
       var hsh = (5 - hst) * 0.14;
       addBox(hall, 10.6 - hst * 0.2, hsh, 0.42, 0, hsh * 0.5, hLobbyZ + 2.82 + hst * 0.42, hStep, false, true);
     }
-    // 门厅金字横额 & 左侧墙竖排金字“逸夫音乐”
+    // 门厅意文+英文+中文金字横额 & 左侧墙竖排金字“逸夫音乐”
     if (typeof makeCanvas === 'function') {
-      var hmPair = makeCanvas(640, 120);
+      var hmPair = makeCanvas(768, 220);
       var hmC = hmPair[0], hmG = hmPair[1];
-      hmG.clearRect(0, 0, 640, 120);
+      hmG.clearRect(0, 0, 768, 220);
       hmG.fillStyle = '#e8c468';
-      hmG.font = 'bold 48px "STKaiti","KaiTi","PingFang SC",serif';
       hmG.textAlign = 'center'; hmG.textBaseline = 'middle';
-      hmG.fillText('帕瓦罗蒂音乐艺术中心', 320, 62);
+      hmG.font = 'bold 28px Georgia, serif';
+      hmG.fillText('SCUOLA DI ARTE DI MUSICA', 384, 52);
+      hmG.font = 'bold 34px Georgia, serif';
+      hmG.fillText('LUCIANO PAVAROTTI', 384, 102);
+      hmG.font = 'bold 50px "STKaiti","KaiTi","PingFang SC",serif';
+      hmG.fillText('帕瓦罗蒂音乐艺术中心', 384, 162);
       var hmTex = new THREE.CanvasTexture(hmC);
       if (THREE.sRGBEncoding !== undefined) hmTex.encoding = THREE.sRGBEncoding;
       var hmMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(8.8, 1.65),
-        new THREE.MeshStandardMaterial({ map: hmTex, transparent: true, roughness: 0.4, metalness: 0.45 })
+        new THREE.PlaneGeometry(9.6, 2.55),
+        new THREE.MeshStandardMaterial({ map: hmTex, transparent: true, roughness: 0.4, metalness: 0.48 })
       );
-      hmMesh.position.set(0, 6.25, hLobbyZ + 2.68);
+      hmMesh.position.set(0, 7.65, hLobbyZ + 2.72);
       hall.add(hmMesh);
+
+      // 左侧竖向蓝玻楼梯幕墙条带（09_音乐艺术中心.jpg）
+      addBox(hall, 1.8, 17.5, 0.24, -14.8, 8.75, 18.08, hBlueGlass, false, true);
+      // 右侧连廊蓝玻幕墙与附翼外机
+      addBox(hall, 4.2, 9.2, 0.22, 13.8, 4.8, 14.5, hBlueGlass, false, true);
+      addBox(hall, 0.9, 1.25, 0.42, 20.8, 1.5, 8.15, mkMat(0xdcdcd6, 0.65, 0.22), true, true);
 
       var yvPair = makeCanvas(160, 520);
       var yvC = yvPair[0], yvG = yvPair[1];
