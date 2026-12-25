@@ -4862,10 +4862,33 @@ for (let z = 6; z <= 21; z += 2.8) {
 const envGroup = new THREE.Group();
 scene.add(envGroup);
 
-// 大地基底（覆盖扩建后的完整大西区：西南家属区、双田径场、17栋西寓与卫河）
+// 大地基底（方案 A：温暖浅灰米建筑沙盘微肌理基底，避免大面积寡淡灰绿）
+const groundBaseTex = (() => {
+  const [c, g] = makeCanvas(512, 512);
+  g.fillStyle = '#c4bdb0';
+  g.fillRect(0, 0, 512, 512);
+  let seed = 4201;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 6500; i++) {
+    const x = rnd() * 512, y = rnd() * 512, s = 1 + rnd() * 3.5;
+    g.fillStyle = rnd() > 0.5 ? `rgba(255,250,240,${0.03 + rnd() * 0.05})` : `rgba(110,100,88,${0.03 + rnd() * 0.05})`;
+    g.fillRect(x, y, s, s);
+  }
+  g.strokeStyle = 'rgba(130,122,110,0.09)';
+  g.lineWidth = 1;
+  for (let k = 0; k < 512; k += 64) {
+    g.beginPath(); g.moveTo(k, 0); g.lineTo(k, 512); g.stroke();
+    g.beginPath(); g.moveTo(0, k); g.lineTo(512, k); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(28, 28);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+})();
 const groundBase = new THREE.Mesh(
   new THREE.PlaneGeometry(1860, 1860),
-  new THREE.MeshStandardMaterial({ color: 0x566b4c, roughness: 0.95 })
+  new THREE.MeshStandardMaterial({ map: groundBaseTex, color: 0xffffff, roughness: 0.96, metalness: 0.0 })
 );
 groundBase.rotation.x = -Math.PI / 2;
 groundBase.position.set(-80, -0.06, -220);
@@ -4908,21 +4931,40 @@ envGroup.add(roadMesh);
 addBox(envGroup, 180, 0.16, 0.30, 0, 0.06, 24.9, matStoneDark, false, true);
 addBox(envGroup, 180, 0.16, 0.30, 0, 0.06, 43.1, matStoneDark, false, true);
 
-// 校内中轴广场两侧草坪与绿化带（呼应航拍 h06_西区大门）
-const lawnMat = new THREE.MeshStandardMaterial({ color: 0x4c7c3f, roughness: 0.92 });
+// 校内中轴广场两侧草坪与绿化带（方案 A：沉稳自然橄榄森林绿微肌理草坪）
+const lawnTex = (() => {
+  const [c, g] = makeCanvas(256, 256);
+  g.fillStyle = '#4e6c3d';
+  g.fillRect(0, 0, 256, 256);
+  let seed = 7331;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  for (let i = 0; i < 4200; i++) {
+    const x = rnd() * 256, y = rnd() * 256, s = 1.5 + rnd() * 4;
+    g.fillStyle = rnd() > 0.45 ? `rgba(42,62,30,${0.10 + rnd() * 0.14})` : `rgba(116,144,82,${0.08 + rnd() * 0.12})`;
+    g.fillRect(x, y, s, s * 0.7);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  tex.encoding = THREE.sRGBEncoding;
+  return tex;
+})();
+const lawnMat = new THREE.MeshStandardMaterial({ map: lawnTex, color: 0xffffff, roughness: 0.94, metalness: 0.0 });
 addBox(envGroup, 36, 0.12, 42, -36, 0.04, -28, lawnMat, false, true);
 addBox(envGroup, 36, 0.12, 42, 36, 0.04, -28, lawnMat, false, true);
 // 花坛石砌镶边
 addBox(envGroup, 0.45, 0.28, 42, -18.2, 0.14, -28, matStoneTrim, true, true);
 addBox(envGroup, 0.45, 0.28, 42, 18.2, 0.14, -28, matStoneTrim, true, true);
 
-// 程序化茂密法桐/香樟乔木
-const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4738, roughness: 0.92 });
+// 程序化茂密法桐/香樟乔木（方案 A：深松绿/墨翠沉稳层次，convertSRGBToLinear 避免 r128 被光照漂白发粉）
+const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b3626, roughness: 0.94 });
+trunkMat.color.convertSRGBToLinear();
 const foliageMats = [
-  new THREE.MeshStandardMaterial({ color: 0x2e642b, roughness: 0.86 }),
-  new THREE.MeshStandardMaterial({ color: 0x3b7634, roughness: 0.86 }),
-  new THREE.MeshStandardMaterial({ color: 0x4b873c, roughness: 0.86 }),
+  new THREE.MeshStandardMaterial({ color: 0x2e4e2a, roughness: 0.90 }),
+  new THREE.MeshStandardMaterial({ color: 0x3b6132, roughness: 0.90 }),
+  new THREE.MeshStandardMaterial({ color: 0x4b7438, roughness: 0.90 }),
 ];
+foliageMats.forEach(m => m.color.convertSRGBToLinear());
 
 const sharedTrunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 3.2, 8);
 const sharedCrownGeo = new THREE.DodecahedronGeometry(1, 1);
@@ -5014,7 +5056,9 @@ const bulbs = new THREE.MeshStandardMaterial({color:0xfff7e6, emissive:0xffdd98}
   const red=stone("#843934",2,2), strip=stone("#833b39",1,14);
   const pale=stone("#cccac2",6,3);
   const material=color=>new THREE.MeshStandardMaterial({color});
-  const pine=material(0x265441), leaf=material(0x487435), brass=material(0xa07a3d);
+  const pine=material(0x284b31), leaf=material(0x3f642f), brass=material(0xa07a3d);
+  pine.color.convertSRGBToLinear();
+  leaf.color.convertSRGBToLinear();
   const sphere=new THREE.SphereGeometry(1,24,16);
   function mesh(parent,geo,mat,x,y,z){
     const o=new THREE.Mesh(geo,mat);
@@ -5500,11 +5544,28 @@ const bulbs = new THREE.MeshStandardMaterial({color:0xfff7e6, emissive:0xffdd98}
   }
 
   // =========================================================================
-  // 6.3 西区东西向（±X）与纵深（-Z）林荫路网、西花园景观与外围绿地
+  // 6.3 西区东西向（±X）与纵深（-Z）林荫路网、西花园景观与外围绿地（方案 A：中深炭灰沥青 + 暖灰步道）
   // =========================================================================
-  const campusRoadMat = new THREE.MeshStandardMaterial({ color: 0x868a8e, roughness: 0.88, metalness: 0.02 });
-  const walkwayMat = new THREE.MeshStandardMaterial({ color: 0xc2bcb0, roughness: 0.86 });
-  const curbMat = new THREE.MeshStandardMaterial({ color: 0xb0aba0, roughness: 0.82 });
+  const campusRoadTex = (() => {
+    const [c, g] = makeCanvas(256, 256);
+    g.fillStyle = '#5c626a';
+    g.fillRect(0, 0, 256, 256);
+    let seed = 9187;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    for (let i = 0; i < 4500; i++) {
+      const x = rnd() * 256, y = rnd() * 256, s = 1 + rnd() * 2.5;
+      g.fillStyle = rnd() > 0.5 ? `rgba(220,224,230,${0.03 + rnd() * 0.05})` : `rgba(24,26,30,${0.05 + rnd() * 0.08})`;
+      g.fillRect(x, y, s, s);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(8, 2);
+    tex.encoding = THREE.sRGBEncoding;
+    return tex;
+  })();
+  const campusRoadMat = new THREE.MeshStandardMaterial({ map: campusRoadTex, color: 0xffffff, roughness: 0.91, metalness: 0.02 });
+  const walkwayMat = new THREE.MeshStandardMaterial({ color: 0xb6afa3, roughness: 0.88 });
+  const curbMat = new THREE.MeshStandardMaterial({ color: 0x8e887c, roughness: 0.84 });
 
   // 西区 2023 示意图拓扑，按片区布置，非测绘坐标
   function road(x,z,w,d) {
@@ -5799,8 +5860,10 @@ const bulbs = new THREE.MeshStandardMaterial({color:0xfff7e6, emissive:0xffdd98}
         pushBox(willowLeafMats, wx, 3.2, wz, 5.4, 1.8, 5.4, i * 1.1);
       }
     }
-    const willowMat = new THREE.MeshStandardMaterial({ color: 0x5c8f42, roughness: 0.9 });
-    const willowTrunkMat = new THREE.MeshStandardMaterial({ color: 0x594232, roughness: 0.92 });
+    const willowMat = new THREE.MeshStandardMaterial({ color: 0x3b642c, roughness: 0.92 });
+    const willowTrunkMat = new THREE.MeshStandardMaterial({ color: 0x493322, roughness: 0.94 });
+    willowMat.color.convertSRGBToLinear();
+    willowTrunkMat.color.convertSRGBToLinear();
 
     // 平原楼（1951 年仿苏式青砖灰瓦历史建筑，位于 x=89, z=-176，面向南 +Z）
     const pyGroup = new THREE.Group();
@@ -13484,8 +13547,8 @@ function setLightMode(mode) {
 
   if (mode === "day") {
     scene.background.setHex(0x8ec2eb);
-    scene.fog.color.setHex(0xc8dff0);
-    scene.fog.density = 0.0012;
+    scene.fog.color.setHex(0xdce4ec);
+    scene.fog.density = 0.00072;
     hemiLight.color.setHex(0xdaf0ff);
     hemiLight.groundColor.setHex(0x8d7e6a);
     hemiLight.intensity = 0.72;
