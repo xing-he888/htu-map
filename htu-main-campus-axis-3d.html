@@ -7574,8 +7574,14 @@ function westShops(THREE, parent, x, z, length) {
 
   var bayCount = Math.max(2, Math.round(totalL / 5.0));
   var bayW = bodyL / bayCount;
-  // 文创门头仅在靠致远楼的南段出现一次，其余店铺为示意业态。
-  function shopAt(i){return i===bayCount-2 ? 0 : 1+i%(SHOPS.length-1);}
+  // 文创门头及相邻真实商户（依 27_印象师大文创中心.jpg：北→南依次 校园文印 / 联通5G / 中国电信5G / 印象师大文创）
+  function shopAt(i){
+    if (i === bayCount - 2) return 0;
+    if (i === bayCount - 3) return 13;
+    if (i === bayCount - 4) return 12;
+    if (i === bayCount - 5) return 6;
+    return 1 + i % (SHOPS.length - 1);
+  }
 
   // ---------- 2. 辅助工具 ----------
   var dummy = new THREE.Object3D();
@@ -7706,20 +7712,20 @@ function westShops(THREE, parent, x, z, length) {
 
   // 3.4 店铺中文招牌图集 (单张 2048×1024, 4×4 共 16 块高清中文门头)
   var SHOPS = [
-    { name: '印象师大文创中心', sub: 'HTU CULTURAL & CREATIVE', bg: '#1e3a5f', fg: '#ffffff', acc: '#f0b84c', awning: 0x22466e },
+    { name: '印象师大文创', sub: '校园文创 / 学术沙龙 / 读书分享', bg: '#f5f0e5', fg: '#c4963e', acc: '#c87c47', awning: 0xbf7a48, style: 'creative' },
     { name: '阳光生活超市', sub: 'SUNSHINE MART', bg: '#c8342d', fg: '#fffdf7', acc: '#ffe07a', awning: 0xc2312a },
     { name: '茶饮冰品', sub: 'FRESH TEA & ICE CREAM', bg: '#d62f42', fg: '#ffffff', acc: '#ffd9de', awning: 0xd12f43 },
     { name: '校园文具', sub: 'STATIONERY & BOOKS', bg: '#1f6e5c', fg: '#ffffff', acc: '#a8ebd4', awning: 0x1e6b58 },
     { name: '咖啡屋', sub: 'CRAFT COFFEE · ROASTERY', bg: '#162d54', fg: '#f4f7fb', acc: '#7bb2ff', awning: 0x18325c },
     { name: '鲜果时光铺', sub: 'DAILY FRESH FRUIT', bg: '#387d2e', fg: '#ffffff', acc: '#d4f288', awning: 0x3b8030 },
-    { name: '学子图文打印', sub: 'PRINT · COPY · BINDING', bg: '#35588c', fg: '#ffffff', acc: '#b6d5ff', awning: 0x36598a },
+    { name: '师大校园文印', sub: 'PRINT · COPY · BINDING', bg: '#184688', fg: '#ffffff', acc: '#8fd3ff', awning: 0x1b4c91 },
     { name: '师大烘焙坊', sub: 'ARTISAN BAKERY & CAKE', bg: '#6e3e26', fg: '#fff5e6', acc: '#f2b86e', awning: 0x7a462b },
     { name: '青春形象沙龙', sub: 'HAIR DESIGN STUDIO', bg: '#4e2d5c', fg: '#fff8ff', acc: '#d9a6f0', awning: 0x553366 },
     { name: '校园快递驿站', sub: 'EXPRESS & PARCEL HUB', bg: '#d66d1f', fg: '#ffffff', acc: '#ffe0ad', awning: 0xcf681b },
     { name: '兰州牛肉拉面', sub: 'NOODLE HOUSE', bg: '#9e2620', fg: '#fff4d6', acc: '#f2c257', awning: 0x99241f },
     { name: '惠民康健药房', sub: 'PHARMACY · HEALTHCARE', bg: '#1a7a6d', fg: '#ffffff', acc: '#9bf0de', awning: 0x197568 },
-    { name: '明亮眼镜工坊', sub: 'OPTICAL CENTER', bg: '#2e4756', fg: '#ffffff', acc: '#8fd3eb', awning: 0x314b5c },
-    { name: '数码快修中心', sub: 'PHONE & LAPTOP CARE', bg: '#264f8a', fg: '#ffffff', acc: '#8cc7ff', awning: 0x264e87 },
+    { name: '联通 5G', sub: 'CHINA UNICOM 5G', bg: '#f5f6f8', fg: '#d62828', acc: '#d62828', awning: 0xc82b2b },
+    { name: '中国电信 5G', sub: 'CHINA TELECOM 5G', bg: '#1c4ca8', fg: '#ffffff', acc: '#f59e0b', awning: 0x1a489e },
     { name: '师大书屋阅读', sub: 'CAMPUS BOOKSHOP', bg: '#3b4f3a', fg: '#f8f5e9', acc: '#e3c98a', awning: 0x3e523d },
     { name: '暖心小吃铺', sub: 'SNACKS & BREAKFAST', bg: '#b84227', fg: '#fff8eb', acc: '#ffd178', awning: 0xb03e25 }
   ];
@@ -7745,6 +7751,37 @@ function westShops(THREE, parent, x, z, length) {
       // 背景
       ctx.fillStyle = shop.bg;
       ctx.fillRect(ox, oy, cellW, cellH);
+
+      if (shop.style === 'creative') {
+        // 27_印象师大文创中心.jpg：浅米白底 + 暖橙陶棕外框 + 左徽记方框 + 底部校门天际线剪影 + 金字
+        ctx.strokeStyle = shop.acc;
+        ctx.lineWidth = 18;
+        ctx.strokeRect(ox + 9, oy + 9, cellW - 18, cellH - 18);
+        ctx.fillStyle = '#e7e2d5';
+        ctx.fillRect(ox + 28, oy + 32, 92, 92);
+        ctx.strokeStyle = '#335378';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(ox + 74, oy + 78, 30, 0, Math.PI * 2);
+        ctx.stroke();
+        // 底部暖橙校园剪影线条
+        ctx.fillStyle = 'rgba(200,124,71,0.55)';
+        ctx.fillRect(ox + 18, oy + 190, cellW - 36, 12);
+        ctx.fillRect(ox + 150, oy + 174, 48, 16);
+        ctx.fillRect(ox + 250, oy + 168, 70, 22);
+        ctx.fillRect(ox + 370, oy + 176, 56, 14);
+        ctx.fillStyle = '#6f4c24';
+        ctx.font = 'bold 58px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(shop.name, ox + cellW * 0.5 + 48, oy + 104, cellW - 150);
+        ctx.fillStyle = shop.fg;
+        ctx.fillText(shop.name, ox + cellW * 0.5 + 46, oy + 100, cellW - 150);
+        ctx.fillStyle = '#8b582d';
+        ctx.font = 'bold 20px "PingFang SC","Microsoft YaHei",sans-serif';
+        ctx.fillText(shop.sub, ox + cellW * 0.5 + 32, oy + 216, cellW - 100);
+        continue;
+      }
 
       // 细腻竖向渐变
       var grad = ctx.createLinearGradient(ox, oy, ox, oy + cellH);
@@ -11159,45 +11196,132 @@ function westAudit_north(THREE, envGroup, westBlock, addBox, makeCanvas) {
     if (xfSign) xuefuGroup.add(xfSign);
   }
 
-  // ---------------- 5. 心理健康教育中心（白色现代 5 层规整立面与深灰平屋顶） ----------------
-  // 证据来源：02/h44、03/h06, h08, h10（2023校图同时标 26 新联学院，功能对应待核）
+  // ---------------- 5. 心理健康教育中心（白色现代 5 层立面 + 顶部白构架 + 左侧深蓝楼梯玻璃幕墙红字 + 淡绿玻璃雨棚） ----------------
+  // 证据来源：24_心理健康教育中心.jpg（地面实景）、02/h44、03/h06, h08, h10（2023校图同时标 26 新联学院，功能对应待核）
   var psychGroup = envGroup.getObjectByName('心理健康教育中心');
   if (psychGroup && hideAndTag(psychGroup)) {
     var py = makeBatcher(psychGroup);
     var pW = 54, pD = 16, pH = 19.0; // 5 层
-    py.solid(0xedf0f2, pW, pH, pD, 0, pH * 0.5, 0);
-    py.solid(0x6c7278, pW + 0.2, 0.7, pD + 0.2, 0, 0.35, 0);
-    py.solid(0x555c63, pW - 0.5, 0.16, pD - 0.5, 0, pH + 0.08, 0);
-    py.solid(0xe2e6ea, pW, 0.65, 0.3, 0, pH + 0.32, pD * 0.5 - 0.15);
-    py.solid(0xe2e6ea, pW, 0.65, 0.3, 0, pH + 0.32, -pD * 0.5 + 0.15);
-    py.solid(0xe2e6ea, 0.3, 0.65, pD, -pW * 0.5 + 0.15, pH + 0.32, 0);
-    py.solid(0xe2e6ea, 0.3, 0.65, pD, pW * 0.5 - 0.15, pH + 0.32, 0);
+    // 纯白现代主体与浅灰石材勒脚
+    py.solid(0xf3f5f7, pW, pH, pD, 0, pH * 0.5, 0);
+    py.solid(0xc9c6bc, pW + 0.24, 0.9, pD + 0.24, 0, 0.45, 0);
+    py.solid(0x525a62, pW - 0.5, 0.16, pD - 0.5, 0, pH + 0.08, 0);
+    // 四周白色女儿墙与水平装饰凹槽线脚
+    py.solid(0xf3f5f7, pW, 0.72, 0.34, 0, pH + 0.36, pD * 0.5 - 0.17);
+    py.solid(0xf3f5f7, pW, 0.72, 0.34, 0, pH + 0.36, -pD * 0.5 + 0.17);
+    py.solid(0xf3f5f7, 0.34, 0.72, pD, -pW * 0.5 + 0.17, pH + 0.36, 0);
+    py.solid(0xf3f5f7, 0.34, 0.72, pD, pW * 0.5 - 0.17, pH + 0.36, 0);
+    for (var pl = 1; pl <= 4; pl++) {
+      py.solid(0xe3e7ea, pW + 0.08, 0.18, 0.1, 0, 0.9 + pl * 3.62, pD * 0.5 + 0.04);
+    }
 
-    // 5 层规整深色窗格
+    // 屋顶前挑白色构架梁（24_心理健康教育中心.jpg 醒目顶冠透空格栅）
+    py.solid(0xf5f7f9, 41.0, 0.38, 0.42, -5.0, pH + 0.95, pD * 0.5 + 1.15);
+    for (var pbx = -24; pbx <= 14; pbx += 4.75) {
+      py.solid(0xf5f7f9, 0.32, 0.32, 1.5, pbx, pH + 0.92, pD * 0.5 + 0.42);
+    }
+
+    // 右翼微凸白色楼梯间体块 + 大格玻璃幕墙
+    py.solid(0xeff2f4, 12.2, pH + 1.5, pD + 0.9, 20.9, (pH + 1.5) * 0.5, 0.45);
+    for (var rf = 0; rf < 5; rf++) {
+      var rwy = 2.4 + rf * 3.62;
+      py.solid(0x3a4856, 8.2, 2.35, 0.12, 20.9, rwy, pD * 0.5 + 0.94);
+      py.glass(0x526b80, 7.9, 2.15, 0.08, 20.9, rwy, pD * 0.5 + 0.99);
+    }
+
+    // 5 层规整横宽窗格（南/北与东/西）
+    var southCols = [-12.2, -5.2, 1.8, 9.6];
     for (var pf = 0; pf < 5; pf++) {
-      var pwy = 2.1 + pf * 3.6;
-      row(13, 3.85, function (u) {
-        if (pf === 0 && Math.abs(u) < 4.0) return;
-        py.solid(0x2f3b44, 2.35, 1.95, 0.1, u, pwy, pD * 0.5 + 0.05);
-        py.glass(0x365265, 2.15, 1.75, 0.06, u, pwy, pD * 0.5 + 0.10);
-        py.solid(0x2f3b44, 2.35, 1.95, 0.1, u, pwy, -pD * 0.5 - 0.05);
-        py.glass(0x365265, 2.15, 1.75, 0.06, u, pwy, -pD * 0.5 - 0.10);
+      var pwy = 2.3 + pf * 3.62;
+      for (var sci = 0; sci < southCols.length; sci++) {
+        var scu = southCols[sci];
+        if (pf === 0 && scu >= 1.0) continue; // 一层入口门厅区
+        py.solid(0x3c4752, 4.4, 2.0, 0.1, scu, pwy, pD * 0.5 + 0.05);
+        py.glass(0x557188, 4.15, 1.8, 0.06, scu, pwy, pD * 0.5 + 0.10);
+        // 一层白色防盗栅格感横条
+        if (pf === 0) {
+          py.solid(0xd8dde0, 4.15, 0.06, 0.08, scu, pwy - 0.35, pD * 0.5 + 0.13);
+          py.solid(0xd8dde0, 4.15, 0.06, 0.08, scu, pwy + 0.35, pD * 0.5 + 0.13);
+        }
+      }
+      row(11, 4.4, function (u) {
+        py.solid(0x333f4a, 2.8, 1.95, 0.1, u, pwy, -pD * 0.5 - 0.05);
+        py.glass(0x3f5b70, 2.6, 1.75, 0.06, u, pwy, -pD * 0.5 - 0.10);
       });
       row(3, 4.4, function (v) {
-        py.solid(0x2f3b44, 0.1, 1.95, 2.2, -pW * 0.5 - 0.05, pwy, v);
-        py.glass(0x365265, 0.06, 1.75, 2.0, -pW * 0.5 - 0.10, pwy, v);
-        py.solid(0x2f3b44, 0.1, 1.95, 2.2, pW * 0.5 + 0.05, pwy, v);
-        py.glass(0x365265, 0.06, 1.75, 2.0, pW * 0.5 + 0.10, pwy, v);
+        py.solid(0x333f4a, 0.1, 1.95, 2.2, -pW * 0.5 - 0.05, pwy, v);
+        py.glass(0x3f5b70, 0.06, 1.75, 2.0, -pW * 0.5 - 0.10, pwy, v);
+        py.solid(0x333f4a, 0.1, 1.95, 2.2, pW * 0.5 + 0.05, pwy, v);
+        py.glass(0x3f5b70, 0.06, 1.75, 2.0, pW * 0.5 + 0.10, pwy, v);
       });
     }
 
-    // 中部竖向楼梯间玻璃与入口雨棚
-    py.glass(0x3f6075, 5.2, 16.0, 0.16, 0, 9.6, pD * 0.5 + 0.12);
-    py.solid(0xdce2e6, 9.6, 0.36, 2.8, 0, 3.85, pD * 0.5 + 1.4);
+    // 左侧通高深蓝灰反光玻璃楼梯间（x=-20.5，24_心理健康教育中心.jpg）
+    py.solid(0x2a4562, 5.2, pH - 0.8, 0.24, -20.5, (pH - 0.8) * 0.5 + 0.8, pD * 0.5 + 0.12);
+    py.glass(0x3f6488, 4.9, pH - 1.0, 0.12, -20.5, (pH - 0.8) * 0.5 + 0.8, pD * 0.5 + 0.22);
+
+    // 4 级宽石阶 + 入口大玻璃门厅
+    for (var pst = 0; pst < 4; pst++) {
+      var psh = (4 - pst) * 0.15;
+      py.solid(0xc9c6bc, 20.0, psh, 0.42, 6.2, psh * 0.5, pD * 0.5 + 0.35 + pst * 0.42);
+    }
+    py.solid(0x2d3a42, 9.6, 3.1, 0.14, 6.2, 2.15, pD * 0.5 + 0.06);
+    py.glass(0x4c6e78, 9.1, 2.85, 0.10, 6.2, 2.15, pD * 0.5 + 0.12);
+    py.solid(0xced4d8, 0.12, 2.85, 0.14, 6.2, 2.15, pD * 0.5 + 0.16);
+    py.solid(0xced4d8, 0.12, 2.85, 0.14, 3.9, 2.15, pD * 0.5 + 0.16);
+    py.solid(0xced4d8, 0.12, 2.85, 0.14, 8.5, 2.15, pD * 0.5 + 0.16);
+    // 门厅右侧大落地窗
+    py.glass(0x4c6870, 5.2, 2.2, 0.10, 14.0, 2.2, pD * 0.5 + 0.08);
+    // 入口左侧 2x2 黑金铭牌阵
+    py.solid(0x232524, 1.35, 0.62, 0.08, -0.2, 2.65, pD * 0.5 + 0.12);
+    py.solid(0x232524, 1.35, 0.62, 0.08,  1.35, 2.65, pD * 0.5 + 0.12);
+    py.solid(0x232524, 1.35, 0.62, 0.08, -0.2, 1.92, pD * 0.5 + 0.12);
+    py.solid(0x232524, 1.35, 0.62, 0.08,  1.35, 1.92, pD * 0.5 + 0.12);
+    py.solid(0xc9ad66, 1.15, 0.10, 0.10, -0.2, 2.65, pD * 0.5 + 0.15);
+    py.solid(0xc9ad66, 1.15, 0.10, 0.10,  1.35, 2.65, pD * 0.5 + 0.15);
+    py.solid(0xc9ad66, 1.15, 0.10, 0.10, -0.2, 1.92, pD * 0.5 + 0.15);
+    py.solid(0xc9ad66, 1.15, 0.10, 0.10,  1.35, 1.92, pD * 0.5 + 0.15);
+
+    // 淡绿色钢架点支玻璃长雨棚
+    for (var pxb = -2.2; pxb <= 15.0; pxb += 3.4) {
+      py.solid(0xd6d9dc, 0.12, 0.12, 3.6, pxb, 3.92, pD * 0.5 + 1.85);
+      py.solid(0xbcc4ca, 0.04, 0.04, 3.1, pxb, 4.45, pD * 0.5 + 1.55);
+    }
 
     py.commit('audit-psych');
-    var pySign = makeSignMesh('心理健康教育中心', 9.2, 1.25, '#1e4268', '#d7e2ec', '#ffffff', 0, 4.65, pD * 0.5 + 2.85, 0);
-    if (pySign) psychGroup.add(pySign);
+
+    // 半透明淡青绿玻璃雨棚顶面
+    var pyCanopy = new THREE.Mesh(
+      new THREE.BoxGeometry(19.6, 0.1, 3.7),
+      new THREE.MeshStandardMaterial({
+        color: 0xaad4b8, transparent: true, opacity: 0.66, roughness: 0.16, metalness: 0.2
+      })
+    );
+    pyCanopy.position.set(6.2, 4.02, pD * 0.5 + 1.9);
+    psychGroup.add(pyCanopy);
+
+    // 左侧深蓝幕墙上竖排红色立体字“心理健康教育中心”
+    if (typeof makeCanvas === 'function') {
+      var vPair = makeCanvas(160, 768);
+      var vC = vPair[0], vG = vPair[1];
+      vG.clearRect(0, 0, 160, 768);
+      vG.fillStyle = '#c83430';
+      vG.font = 'bold 68px "STKaiti","KaiTi","PingFang SC",serif';
+      vG.textAlign = 'center';
+      vG.textBaseline = 'middle';
+      var pyChars = ['心','理','健','康','教','育','中','心'];
+      for (var pci = 0; pci < pyChars.length; pci++) {
+        vG.fillText(pyChars[pci], 80, 62 + pci * 92);
+      }
+      var vTex = new THREE.CanvasTexture(vC);
+      if (THREE.sRGBEncoding !== undefined) vTex.encoding = THREE.sRGBEncoding;
+      var pyVertSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.6, 13.5),
+        new THREE.MeshStandardMaterial({ map: vTex, transparent: true, roughness: 0.45, metalness: 0.15 })
+      );
+      pyVertSign.position.set(-20.5, 11.2, pD * 0.5 + 0.32);
+      psychGroup.add(pyVertSign);
+    }
   }
 }
 
